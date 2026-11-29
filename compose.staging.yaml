@@ -1,0 +1,12 @@
+# Staging lokalno (7. tjedan): isti stack kao compose.yaml, ali API se ne builda
+# iz koda, nego se povlači image koji je CI objavio u GHCR.
+#
+#   docker compose -f compose.yaml -f compose.staging.yaml up -d --wait
+#   API_TAG=<sha> docker compose -f compose.yaml -f compose.staging.yaml up -d --wait
+#
+# Objašnjenje: docs/week-07-cd.md, poglavlje 5.
+services:
+  api:
+    build: !reset null        # ukloni build iz compose.yaml
+    image: ${API_IMAGE:-ghcr.io/fipu-praktikum/praktikum-demo-app}:${API_TAG:-latest}
+    pull_policy: always       # uvijek provjeri registry, ne koristi stari lokalni image

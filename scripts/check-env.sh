@@ -7,7 +7,13 @@ missing=0
 
 for t in "${TOOLS[@]}"; do
   if command -v "$t" >/dev/null 2>&1; then
-    printf "  [ok]  %-8s %s\n" "$t" "$("$t" version --client --short 2>/dev/null | head -n1 || "$t" --version 2>/dev/null | head -n1)"
+    case "$t" in
+      kubectl) v="$(kubectl version --client 2>/dev/null)" ;;
+      helm)    v="$(helm version --short 2>/dev/null)" ;;
+      argocd)  v="$(argocd version --client --short 2>/dev/null)" ;;
+      *)       v="$("$t" --version 2>/dev/null)" ;;
+    esac
+    printf "  [ok]  %-8s %s\n" "$t" "$(head -n1 <<<"$v")"
   else
     printf "  [--]  %-8s NIJE INSTALIRAN\n" "$t"
     missing=$((missing + 1))

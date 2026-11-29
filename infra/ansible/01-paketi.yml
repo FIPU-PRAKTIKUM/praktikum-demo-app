@@ -1,0 +1,16 @@
+# 1. playbook: instaliraj pakete.
+# Pokreni dvaput: prvi put "changed", drugi put sve "ok". To je idempotentnost.
+- name: Osnovni paketi
+  hosts: all
+  become: true                    # izvršavaj kao root (sudo)
+
+  tasks:
+    - name: Instaliraj curl, htop i tree
+      ansible.builtin.apt:
+        name:
+          - curl
+          - htop
+          - tree
+        state: present            # "neka bude instalirano", ne "instaliraj"
+        update_cache: true
+        cache_valid_time: 3600    # apt update najviše jednom na sat

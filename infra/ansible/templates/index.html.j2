@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="hr">
+<head><meta charset="utf-8"><title>{{ naslov }}</title></head>
+<body>
+  <h1>{{ naslov }}</h1>
+  <p>Server: {{ inventory_hostname }} · {{ ansible_facts["distribution"] }} {{ ansible_facts["distribution_version"] }}</p>
+  <p>Ovu stranicu je napravio Ansible.</p>
+</body>
+</html>

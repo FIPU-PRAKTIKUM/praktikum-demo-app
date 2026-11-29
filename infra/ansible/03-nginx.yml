@@ -1,0 +1,56 @@
+# 3. playbook: web server. Nova stvar je handler: nginx se ponovno učita
+# samo kad se stranica stvarno promijenila.
+- name: Web server
+  hosts: web
+  become: true
+
+  vars:
+    naslov: "Pozdrav iz praktikuma!"
+
+  tasks:
+    - name: Instaliraj nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Pokreni nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+      # U --check načinu nginx nije stvarno instaliran, pa servisa još nema.
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Postavi početnu stranicu
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+      notify: Ponovno učitaj nginx
+
+  handlers:
+    - name: Ponovno učitaj nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+      ignore_errors: "{{ ansible_check_mode }}"
+
+# Drugi play u istoj datoteci: isti moduli, druga grupa servera.
+- name: Baza podataka
+  hosts: db
+  become: true
+
+  tasks:
+    - name: Instaliraj PostgreSQL
+      ansible.builtin.apt:
+        name: postgresql
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Pokreni PostgreSQL
+      ansible.builtin.service:
+        name: postgresql
+        state: started
+      ignore_errors: "{{ ansible_check_mode }}"

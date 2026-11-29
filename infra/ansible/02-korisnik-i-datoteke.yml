@@ -1,0 +1,34 @@
+# 2. playbook: korisnik, mapa, datoteka i template s varijablama.
+- name: Korisnik i datoteke
+  hosts: all
+  become: true
+
+  vars:
+    korisnik: student
+    poruka: "Ovim serverom upravlja Ansible."
+
+  tasks:
+    - name: Napravi korisnika
+      ansible.builtin.user:
+        name: "{{ korisnik }}"
+        shell: /bin/bash
+
+    - name: Napravi mapu
+      ansible.builtin.file:
+        path: "/home/{{ korisnik }}/projekt"
+        state: directory
+        owner: "{{ korisnik }}"
+        mode: "0755"
+
+    - name: Zapiši datoteku s fiksnim sadržajem
+      ansible.builtin.copy:
+        dest: "/home/{{ korisnik }}/projekt/README.txt"
+        content: "Ovu datoteku je napravio Ansible.\n"
+        owner: "{{ korisnik }}"
+        mode: "0644"
+
+    - name: Poruka pri prijavi iz templatea
+      ansible.builtin.template:
+        src: templates/motd.j2
+        dest: /etc/motd
+        mode: "0644"

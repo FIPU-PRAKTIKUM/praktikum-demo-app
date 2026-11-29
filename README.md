@@ -68,8 +68,8 @@ Svaka mapa ima svoj `README.md`: što je u njoj, zašto postoji i objašnjenje k
 | 5 | [Kontejneri II](#5-tjedan--kontejneri-ii) | [`compose.yaml`](compose.yaml) | `lab-05` | `week-05` | planirano |
 | 6 | [Continuous Integration](#6-tjedan--continuous-integration) | [`.github/workflows/`](.github/workflows/) | `lab-06` | `week-06` | planirano |
 | 7 | [Continuous Delivery](#7-tjedan--continuous-delivery) | [`.github/workflows/`](.github/workflows/) | `lab-07` | `week-07` | planirano |
-| 8 | [Infrastructure as Code](#8-tjedan--infrastructure-as-code) | `infra/` | `lab-08` | `week-08` | otvoreno |
-| 9 | [Configuration management](#9-tjedan--configuration-management) | [`infra/ansible/`](infra/ansible/) | `lab-09` | `week-09` | planirano |
+| 8 | [Configuration management](#8-tjedan--configuration-management) | [`infra/ansible/`](infra/ansible/) | `lab-08` | `week-08` | planirano |
+| 9 | [Otvoreno](#9-tjedan--otvoreno) | — | `lab-09` | `week-09` | otvoreno |
 | 10 | [Kubernetes I](#10-tjedan--kubernetes-i) | [`k8s/`](k8s/) | `lab-10` | `week-10` | planirano |
 | 11 | [Kubernetes II](#11-tjedan--kubernetes-ii) | [`helm/`](helm/), [`argocd/`](argocd/) | `lab-11` | `week-11` | planirano |
 | 12 | [Observability](#12-tjedan--observability) | [`monitoring/`](monitoring/), [`app/`](app/) | `lab-12` | `week-12` | planirano |
@@ -125,19 +125,20 @@ Checkpointi: tag `checkpoint-1` u 7. tjednu i `checkpoint-2` u 13. tjednu stavlj
 ### 7. tjedan — Continuous Delivery
 
 - **Na vježbama:** push imagea u GHCR na merge u `main`, tagovi `sha` i `latest`, `permissions`; postavljanje taga `checkpoint-1`.
-- **Kod:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml); `APP_VERSION` iz [`app/main.py`](app/main.py) dobiva git SHA.
+- **Kod:** job `publish` u [`.github/workflows/ci.yml`](.github/workflows/ci.yml); `APP_VERSION` iz [`app/main.py`](app/main.py) dobiva git SHA; [`compose.staging.yaml`](compose.staging.yaml) pokreće objavljeni image umjesto lokalnog builda.
+- **Lekcija:** [`docs/week-07-cd.md`](docs/week-07-cd.md).
 - **Zadatak `lab-07`:** push u GHCR + tag `checkpoint-1` na svom repou.
 
-### 8. tjedan — Infrastructure as Code
+### 8. tjedan — Configuration management
 
-- **Otvoreno:** Terraform s kind/helm providerom ili Helm chart. Sadržaj slijedi nakon odluke.
-- **Zadatak `lab-08`.**
+- **Na vježbama:** Ansible konfigurira „server” (Ubuntu kontejner sa SSH-om) od nule: paketi, korisnik, PostgreSQL, Redis i API pod supervisorom. Inventory, ad-hoc naredbe, playbook, role, templateovi, handleri, Ansible Vault; drugo pokretanje daje `changed=0`.
+- **Kod:** [`infra/ansible/`](infra/ansible/) · objašnjenje linija po liniju u [`infra/ansible/README.md`](infra/ansible/README.md).
+- **Lekcija:** [`docs/week-08-ansible.md`](docs/week-08-ansible.md).
+- **Zadatak `lab-08`:** idempotentan playbook s rolama i vaultom koji na čistom serveru digne tvoj stack.
 
-### 9. tjedan — Configuration management
+### 9. tjedan — Otvoreno
 
-- **Na vježbama:** Ansible playbook koji instalira ovisnosti i diže stack; drugo pokretanje daje `changed=0`.
-- **Kod:** [`infra/ansible/`](infra/ansible/).
-- **Zadatak `lab-09`:** idempotentan playbook.
+- Tema se određuje naknadno (Infrastructure as Code je izbačen zbog vremena).
 
 ### 10. tjedan — Kubernetes I
 

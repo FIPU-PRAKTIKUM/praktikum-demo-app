@@ -1,0 +1,58 @@
+# 4. playbook: PostgreSQL na db1 otvoren za spajanje izvana.
+# Pokreni nakon 03-nginx.yml (on instalira i pokrene PostgreSQL).
+#
+# Spajanje nakon pokretanja (lozinka: vidi db_lozinka):
+#   s računala:         psql -h localhost -p 5433 -U student praktikum
+#   bez instaliranog psql:
+#     docker run --rm -it --network praktikum-ansible postgres:16 psql -h db1 -U student praktikum
+- name: Pristup bazi
+  hosts: db
+  become: true
+
+  vars:
+    pg_verzija: 16
+    db_korisnik: student
+    db_ime: praktikum
+    # Samo za lokalnu vježbu. Prava lozinka ne ide u git (za to služi Ansible Vault).
+    db_lozinka: student123
+
+  tasks:
+    - name: Paketi koje trebaju moduli community.postgresql i become_user
+      ansible.builtin.apt:
+        name:
+          - python3-psycopg2      # Python biblioteka za PostgreSQL
+          - acl                   # da Ansible može izvršavati kao korisnik postgres
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Slušaj na svim adresama, ne samo na localhostu
+      ansible.builtin.lineinfile:
+        path: "/etc/postgresql/{{ pg_verzija }}/main/postgresql.conf"
+        regexp: "^#?listen_addresses"
+        line: "listen_addresses = '*'"
+      notify: Ponovno pokreni PostgreSQL
+
+    - name: Dopusti spajanje s lozinkom s bilo koje adrese
+      ansible.builtin.lineinfile:
+        path: "/etc/postgresql/{{ pg_verzija }}/main/pg_hba.conf"
+        line: "host    all    all    0.0.0.0/0    scram-sha-256"
+      notify: Ponovno pokreni PostgreSQL
+
+    - name: Napravi korisnika baze
+      community.postgresql.postgresql_user:
+        name: "{{ db_korisnik }}"
+        password: "{{ db_lozinka }}"
+      become_user: postgres       # postgres je administrator baze
+
+    - name: Napravi bazu
+      community.postgresql.postgresql_db:
+        name: "{{ db_ime }}"
+        owner: "{{ db_korisnik }}"
+      become_user: postgres
+
+  handlers:
+    - name: Ponovno pokreni PostgreSQL
+      ansible.builtin.service:
+        name: postgresql
+        state: restarted          # listen_addresses traži restart, reload nije dovoljan

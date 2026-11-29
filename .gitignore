@@ -23,3 +23,6 @@ Thumbs.db
 # Helm
 helm/**/charts/*.tgz
 docs/priprema/praktikum*
+
+# Ansible — SSH ključ za lokalni server nikad u git
+infra/ansible/.ssh/

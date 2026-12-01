@@ -1,9 +1,17 @@
 <!doctype html>
 <html lang="hr">
 <head><meta charset="utf-8"><title>{{ naslov }}</title></head>
-<body>
+<body style="font-family: sans-serif; border-top: 12px solid {{ boja | default('gray') }}">
   <h1>{{ naslov }}</h1>
   <p>Server: {{ inventory_hostname }} · {{ ansible_facts["distribution"] }} {{ ansible_facts["distribution_version"] }}</p>
   <p>Ovu stranicu je napravio Ansible.</p>
+{% if znacajke is defined %}
+  <h2>Što ovaj server ima</h2>
+  <ul>
+{% for z in znacajke %}
+    <li>{{ z }}</li>
+{% endfor %}
+  </ul>
+{% endif %}
 </body>
 </html>

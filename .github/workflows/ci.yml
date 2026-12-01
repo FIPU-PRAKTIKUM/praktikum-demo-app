@@ -66,6 +66,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: docker/setup-qemu-action@v4   # emulacija arm64 na x86 runneru
+
       - uses: docker/setup-buildx-action@v4
 
       - name: Login to GHCR
@@ -88,6 +90,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./app
+          platforms: linux/amd64,linux/arm64   # radi i na Apple Silicon (M1/M2…) Macovima
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

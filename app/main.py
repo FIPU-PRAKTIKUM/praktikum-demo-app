@@ -113,6 +113,16 @@ def shorten(req: ShortenRequest) -> dict:
     raise HTTPException(status_code=500, detail="Ne mogu generirati jedinstveni kod")
 
 
+# Mora biti PRIJE GET /{code}: FastAPI rute provjerava redom, pa bi inače
+# "/links" završio u redirect() kao nepoznat kod (404).
+@app.get("/links")
+def list_links() -> list[dict]:
+    """Svi spremljeni linkovi iz baze (ne iz cachea), sortirani po kodu."""
+    with engine.connect() as conn:
+        rows = conn.execute(select(links.c.code, links.c.url).order_by(links.c.code))
+        return [{"code": code, "url": url} for code, url in rows]
+
+
 @app.get("/{code}")
 def redirect(code: str) -> RedirectResponse:
     key = f"link:{code}"

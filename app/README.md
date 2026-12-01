@@ -17,6 +17,7 @@ klijent ──────────────────▶  API  ──�
 | --- | --- | --- |
 | `GET /` | | `{"message": "...", "version": "dev"}` — radi li i koja je verzija deployana |
 | `POST /shorten` | `{"url": "https://unipu.hr"}` | `201` i `{"code": "aB3xZ9", "url": "..."}` |
+| `GET /links` | | `200` i popis svih linkova iz baze: `[{"code": "aB3xZ9", "url": "..."}]`, sortirano po kodu |
 | `GET /{code}` | `/aB3xZ9` | `307` redirect na spremljeni URL, ili `404` |
 | `GET /health` | | `200` ako rade i baza i Redis, inače `503` — s popisom što ne radi |
 
@@ -24,13 +25,13 @@ klijent ──────────────────▶  API  ──�
 
 ```
 app/
-  main.py                # cijela aplikacija (~130 redova)
+  main.py                # cijela aplikacija (~150 redova)
   requirements.txt       # ovisnosti aplikacije (idu u Docker image)
   requirements-dev.txt   # + pytest, ruff i fakeredis (ne idu u image)
   tests/
     conftest.py          # zamjena PostgreSQL → SQLite i Redis → fakeredis
     test_health.py       # /health: 200 kad sve radi, 503 kad Redis padne
-    test_shortener.py    # skraćivanje, redirect, cache, 404, neispravan URL
+    test_shortener.py    # skraćivanje, redirect, cache, popis linkova, 404, neispravan URL
 ```
 
 ## `main.py` ukratko

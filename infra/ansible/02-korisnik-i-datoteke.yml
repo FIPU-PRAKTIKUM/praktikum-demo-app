@@ -1,4 +1,4 @@
-# 2. playbook: korisnik, mapa, datoteka i template s varijablama.
+# 2. playbook: korisnici, mape, datoteke i template s varijablama.
 - name: Korisnik i datoteke
   hosts: all
   become: true
@@ -6,6 +6,16 @@
   vars:
     korisnik: student
     poruka: "Ovim serverom upravlja Ansible."
+    # Petlja: isti task za svaku stavku popisa.
+    podmape:
+      - logs
+      - data
+      - backup
+    # Popis rječnika: svaka stavka ima više polja (item.ime, item.shell).
+    tim:
+      - { ime: ana, shell: /bin/bash }
+      - { ime: marko, shell: /bin/bash }
+      - { ime: backup, shell: /usr/sbin/nologin }   # sistemski korisnik, bez prijave
 
   tasks:
     - name: Napravi korisnika
@@ -20,12 +30,46 @@
         owner: "{{ korisnik }}"
         mode: "0755"
 
+    - name: Napravi podmape u projektu
+      ansible.builtin.file:
+        path: "/home/{{ korisnik }}/projekt/{{ item }}"
+        state: directory
+        owner: "{{ korisnik }}"
+        mode: "0755"
+      loop: "{{ podmape }}"
+
     - name: Zapiši datoteku s fiksnim sadržajem
       ansible.builtin.copy:
         dest: "/home/{{ korisnik }}/projekt/README.txt"
         content: "Ovu datoteku je napravio Ansible.\n"
         owner: "{{ korisnik }}"
         mode: "0644"
+
+    - name: Dodaj alias u .bashrc (jedan redak, ne cijela datoteka)
+      ansible.builtin.lineinfile:
+        path: "/home/{{ korisnik }}/.bashrc"
+        line: "alias projekt='cd ~/projekt'"
+
+    - name: Napravi grupu za tim
+      ansible.builtin.group:
+        name: developeri
+
+    - name: Napravi korisnike iz tima
+      ansible.builtin.user:
+        name: "{{ item.ime }}"
+        shell: "{{ item.shell }}"
+        groups: developeri
+        append: true              # dodaj u grupu, ne briši ostale grupe korisnika
+      loop: "{{ tim }}"
+      loop_control:
+        label: "{{ item.ime }}"   # u izlazu samo ime, ne cijeli rječnik
+
+    - name: Zajednička mapa tima
+      ansible.builtin.file:
+        path: /srv/tim
+        state: directory
+        group: developeri
+        mode: "2775"              # 2 = nove datoteke nasljeđuju grupu
 
     - name: Poruka pri prijavi iz templatea
       ansible.builtin.template:

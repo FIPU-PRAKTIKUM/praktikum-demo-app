@@ -4,13 +4,36 @@
   hosts: all
   become: true                    # izvršavaj kao root (sudo)
 
+  vars:
+    # Popis je varijabla: novi alat = novi redak, task se ne mijenja.
+    alati:
+      - curl
+      - htop
+      - tree
+      - jq
+      - unzip
+      - tzdata                    # /usr/share/zoneinfo, treba za vremensku zonu
+    # Ono čega na serveru NE smije biti. Ako paketa nema, task javi "ok".
+    nepotrebno:
+      - nano
+      - telnet
+
   tasks:
-    - name: Instaliraj curl, htop i tree
+    - name: Instaliraj alate s popisa
       ansible.builtin.apt:
-        name:
-          - curl
-          - htop
-          - tree
+        name: "{{ alati }}"
         state: present            # "neka bude instalirano", ne "instaliraj"
         update_cache: true
         cache_valid_time: 3600    # apt update najviše jednom na sat
+
+    - name: Ukloni pakete koji ne trebaju
+      ansible.builtin.apt:
+        name: "{{ nepotrebno }}"
+        state: absent             # "neka ga ne bude"; isti modul, suprotno stanje
+
+    - name: Postavi vremensku zonu
+      ansible.builtin.file:
+        src: /usr/share/zoneinfo/Europe/Zagreb
+        dest: /etc/localtime
+        state: link               # simbolička poveznica, kao ln -s
+        force: true

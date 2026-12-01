@@ -110,7 +110,7 @@ Za sve što se ponavlja piše se playbook.
 
 ---
 
-## 4. Četiri playbooka
+## 4. Pet playbooka i `site.yml`
 
 Kod je u [`infra/ansible/`](../infra/ansible/), objašnjenje u [README-u](../infra/ansible/README.md). Svaki sljedeći dodaje nešto novo.
 
@@ -118,21 +118,38 @@ Kod je u [`infra/ansible/`](../infra/ansible/), objašnjenje u [README-u](../inf
 
 ```yaml
 - name: Osnovni paketi
-  hosts: web
+  hosts: all
   become: true
+  vars:
+    alati: [curl, htop, tree, jq, unzip, tzdata]
+    nepotrebno: [nano, telnet]
   tasks:
-    - name: Instaliraj curl, htop i tree
+    - name: Instaliraj alate s popisa
       ansible.builtin.apt:
-        name: [curl, htop, tree]
+        name: "{{ alati }}"
         state: present
         update_cache: true
         cache_valid_time: 3600
+    - name: Ukloni pakete koji ne trebaju
+      ansible.builtin.apt:
+        name: "{{ nepotrebno }}"
+        state: absent
+    - name: Postavi vremensku zonu
+      ansible.builtin.file:
+        src: /usr/share/zoneinfo/Europe/Zagreb
+        dest: /etc/localtime
+        state: link
+        force: true
 ```
 
 ```bash
-ansible-playbook 01-paketi.yml            # changed=1
+ansible-playbook 01-paketi.yml            # changed=2
 ansible-playbook 01-paketi.yml            # changed=0 ← idempotentnost
 ```
+
+- **Popis paketa je varijabla.** Novi alat je novi redak u `alati`, a task ostaje isti.
+- **`state: absent`** je suprotno stanje: „neka paketa ne bude”. `nano` i `telnet` nisu ni instalirani, pa task javi `ok`. Ansible ne pita „što da napravim”, nego „je li stanje već takvo”.
+- **`file` sa `state: link`** napravi simboličku poveznicu (`ln -s`). Isti modul radi mape, datoteke, poveznice i prava.
 
 `become: true` znači sudo: instalacija paketa traži root. Playbook ima `hosts: all`, pa se izvrši na sva tri servera odjednom. Ograničiti ga možeš s `--limit`:
 
@@ -160,7 +177,42 @@ ansible-playbook 01-paketi.yml --limit db  # samo grupa db
         dest: /etc/motd
 ```
 
+Playbook ima i **petlje**: isti task za svaku stavku popisa.
+
+```yaml
+  vars:
+    podmape: [logs, data, backup]
+    tim:
+      - { ime: ana, shell: /bin/bash }
+      - { ime: marko, shell: /bin/bash }
+      - { ime: backup, shell: /usr/sbin/nologin }
+  tasks:
+    - name: Napravi podmape u projektu
+      ansible.builtin.file:
+        path: "/home/{{ korisnik }}/projekt/{{ item }}"
+        state: directory
+      loop: "{{ podmape }}"            # item = logs, pa data, pa backup
+
+    - name: Napravi korisnike iz tima
+      ansible.builtin.user:
+        name: "{{ item.ime }}"         # stavka je rječnik: item.ime, item.shell
+        shell: "{{ item.shell }}"
+        groups: developeri
+        append: true
+      loop: "{{ tim }}"
+      loop_control:
+        label: "{{ item.ime }}"        # u izlazu samo ime, ne cijeli rječnik
+
+    - name: Dodaj alias u .bashrc
+      ansible.builtin.lineinfile:
+        path: "/home/{{ korisnik }}/.bashrc"
+        line: "alias projekt='cd ~/projekt'"
+```
+
 - **`{{ varijabla }}`** je Jinja2. Vrijednost se može nadjačati iz naredbenog retka: `-e korisnik=ana`.
+- **`loop`** zamjenjuje kopiranje istog taska tri puta. U izlazu se vidi jedan redak po stavci: `changed: [web1] => (item=logs)`.
+- **`lineinfile`** osigura **jedan redak** u datoteci, a ostatak datoteke ne dira. Drugo pokretanje ne doda redak ponovno.
+- **`group`** napravi grupu, a `user` s `append: true` doda korisnika u nju bez brisanja ostalih grupa.
 - **`copy`** piše fiksni sadržaj, a **`template`** prvo zamijeni varijable u `.j2` datoteci.
 - U templateu se mogu koristiti i **facts** koje Ansible skupi sa servera, npr. `{{ ansible_facts["distribution"] }}` → `Ubuntu`.
 
@@ -216,6 +268,32 @@ ansible db -b -a "pg_lsclusters"          # Status: online
 
 **Handler** je task koji se izvrši samo kad ga neki drugi task pozove (`notify`) **i** taj task je bio `changed`. Stranica se nije promijenila → nginx se ne dira.
 
+Playbook ima još četiri stvari:
+
+| Što | Gdje | Čemu služi |
+| --- | --- | --- |
+| konfiguracija nginxa iz templatea | `templates/nginx-site.conf.j2` → `/etc/nginx/sites-available/default` | cijela konfiguracija je u gitu, s lokacijom `/health`; ručne izmjene nestaju |
+| varijabla po serveru (host var) | `inventory.ini`: `web1 … boja=steelblue` | ista stranica, druga boja na svakom serveru |
+| petlja u templateu | `{% for z in znacajke %}` u `index.html.j2` | popis iz `vars` postane HTML lista |
+| `meta: flush_handlers` + `uri` | na kraju taskova | handleri se izvrše odmah, a `uri` provjeri da `/health` vraća `200` |
+
+```yaml
+    - name: Izvrši handlere odmah
+      ansible.builtin.meta: flush_handlers     # inače tek na kraju playa
+
+    - name: Provjeri da stranica odgovara
+      ansible.builtin.uri:
+        url: http://localhost/health           # "localhost" je ovdje sam server
+        return_content: true
+      register: health
+      failed_when: "'ok' not in health.content"
+```
+
+```bash
+curl localhost:8081/health                # ok web1
+curl localhost:8082/health                # ok web2
+```
+
 ```bash
 ansible-playbook 03-nginx.yml -e 'naslov="Nova verzija"' --diff   # diff stranice + handler
 ansible-playbook 03-nginx.yml                                     # vraća naslov iz playbooka
@@ -265,6 +343,116 @@ praktikum=> \q
 
 Upozorenje `Module remote_tmp /var/lib/postgresql/.ansible/tmp did not exist` pri prvom pokretanju je bezopasno.
 
+### 4.5 `05-facts-petlje-uvjeti.yml`: facts, `register`, `when`, tagovi
+
+Ovaj playbook ne instalira ništa novo. Pokazuje kako playbook **odlučuje** na temelju onoga što zna o serveru.
+
+**Facts** su podaci koje Ansible sam skupi na početku playa (`Gathering Facts`):
+
+```yaml
+    - name: Što Ansible zna o serveru
+      ansible.builtin.debug:
+        msg:
+          - "{{ inventory_hostname }}: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "CPU: {{ ansible_facts['processor_vcpus'] }}, RAM: {{ ansible_facts['memtotal_mb'] }} MB"
+          - "grupe: {{ group_names | join(', ') }}"
+```
+
+**`register`** spremi rezultat taska u varijablu, pa ga sljedeći task može koristiti:
+
+```yaml
+    - name: Koliko je slobodnog mjesta na disku
+      ansible.builtin.command: df --output=avail -m /
+      register: disk
+      changed_when: false        # samo čita, pa nikad nije "changed"
+      check_mode: false          # i smije se izvršiti u --check načinu
+
+    - name: Provjeri da ima dovoljno mjesta
+      ansible.builtin.assert:
+        that: disk.stdout_lines[1] | trim | int > min_slobodno_mb
+```
+
+`command` je ovdje u redu: naredba **samo čita**, a `changed_when: false` kaže Ansibleu da ništa ne mijenja. Bez toga bi task uvijek bio `changed` (poglavlje 5).
+
+**`when`** izvrši task samo kad je uvjet istinit. Inače javi `skipping`:
+
+```yaml
+    - name: Uloga servera, samo na web serverima
+      ansible.builtin.copy: { dest: /etc/uloga, content: "web\n" }
+      when: "'web' in group_names"
+
+    - name: Postoji li nginx na serveru?
+      ansible.builtin.stat: { path: /usr/sbin/nginx }
+      register: nginx_bin
+
+    - name: Javi gdje nginxa nema
+      ansible.builtin.debug: { msg: "Na {{ inventory_hostname }} nema nginxa" }
+      when: not nginx_bin.stat.exists        # samo na db1
+```
+
+**Petlja po rječniku** zapiše konfiguraciju aplikacije, redak po redak, kao `.env` iz 5. tjedna:
+
+```yaml
+  vars:
+    app_env: staging
+    postavke:
+      APP_ENV: "{{ app_env }}"
+      LOG_LEVEL: "{{ 'debug' if app_env == 'staging' else 'warning' }}"
+  tasks:
+    - name: Postavke aplikacije u app.env
+      ansible.builtin.lineinfile:
+        path: /opt/praktikum/config/app.env
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+        create: true
+      loop: "{{ postavke | dict2items }}"    # {APP_ENV: staging} → [{key: APP_ENV, value: staging}]
+```
+
+```bash
+ansible-playbook 05-facts-petlje-uvjeti.yml                          # changed=3, pa changed=0
+ansible-playbook 05-facts-petlje-uvjeti.yml --tags info              # samo taskovi s tagom info
+ansible-playbook 05-facts-petlje-uvjeti.yml -e app_env=production --diff   # mijenja se samo app.env
+```
+
+**Tagovi** (`tags: info`) označe taskove, a `--tags info` izvrši samo njih. Ovdje su to taskovi koji samo čitaju, pa `--tags info` služi kao brzi pregled servera.
+
+### 4.6 `site.yml`: sve jednom naredbom
+
+Na pravim projektima se playbookovi ne pokreću jedan po jedan. Jedan **`site.yml`** ih poziva redom:
+
+```yaml
+- name: Paketi
+  ansible.builtin.import_playbook: 01-paketi.yml
+  tags: paketi
+
+- name: Korisnici i datoteke
+  ansible.builtin.import_playbook: 02-korisnik-i-datoteke.yml
+  tags: korisnici
+
+- name: Nginx i PostgreSQL
+  ansible.builtin.import_playbook: 03-nginx.yml   # tagovi nginx i baza su na playovima unutra
+
+- name: Pristup bazi
+  ansible.builtin.import_playbook: 04-postgresql.yml
+  tags: baza
+
+- name: Provjere
+  ansible.builtin.import_playbook: 05-facts-petlje-uvjeti.yml
+  tags: provjere
+```
+
+```bash
+ansible-playbook site.yml                     # cijela infrastruktura od nule
+ansible-playbook site.yml                     # drugi put: changed=0 na sva tri servera
+ansible-playbook site.yml --tags baza         # samo dio za bazu
+ansible-playbook site.yml --limit web1        # sve, ali samo na jednom serveru
+```
+
+- **`import_playbook`** uključi playbook kao da je napisan na tom mjestu. Svaki playbook i dalje radi i sam.
+- **Redoslijed je bitan**: `04` treba PostgreSQL iz `03`.
+- `03-nginx.yml` ima dva playa, pa tag nije na importu nego na svakom playu unutra (`tags: nginx`, `tags: baza`). Tako `--tags baza` ne dira web servere.
+- Nakon `make server-down && make server-up` jedna naredba vrati sva tri servera u isto stanje. To je cijela poanta: server se ne popravlja ručno, nego se **ponovno napravi iz koda**.
+
 ### Korisne zastavice
 
 | Zastavica | Što radi |
@@ -274,6 +462,8 @@ Upozorenje `Module remote_tmp /var/lib/postgresql/.ansible/tmp did not exist` pr
 | `-e var=vrijednost` | nadjača varijablu |
 | `-v`, `-vvv` | više detalja kad nešto ne radi |
 | `--list-tasks` | samo ispiše taskove |
+| `--tags info` | izvrši samo taskove s tim tagom |
+| `--limit web1` | samo na jednom serveru ili grupi |
 
 `--check` ne instalira ništa, pa ne zna predvidjeti taskove koji ovise o prethodnima. Na čistom serveru `apt` javi da bi instalirao nginx, a sljedeći task padne jer servisa `nginx` još nema. Zato se `--check` koristi na serveru koji je već konfiguriran, da se vidi što bi nova izmjena promijenila:
 

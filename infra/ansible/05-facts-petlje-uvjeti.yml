@@ -1,0 +1,104 @@
+# 5. playbook: facts, register, when, petlje i tagovi.
+# Ništa novo ne instalira; pokazuje kako playbook "razmišlja" o serveru.
+#
+#   ansible-playbook 05-facts-petlje-uvjeti.yml
+#   ansible-playbook 05-facts-petlje-uvjeti.yml --tags info      # samo taskovi s tagom info
+#   ansible-playbook 05-facts-petlje-uvjeti.yml -e app_env=production
+- name: Facts, register, when i petlje
+  hosts: all
+  become: true
+
+  vars:
+    min_slobodno_mb: 500
+    app_env: staging
+    # Rječnik: ključ = ime postavke, vrijednost = vrijednost. Isto kao .env iz 5. tjedna.
+    postavke:
+      APP_ENV: "{{ app_env }}"
+      LOG_LEVEL: "{{ 'debug' if app_env == 'staging' else 'warning' }}"
+      SERVER_NAME: "{{ inventory_hostname }}"
+
+  tasks:
+    # --- facts: što Ansible sam sazna o serveru ------------------------------
+    - name: Što Ansible zna o serveru
+      ansible.builtin.debug:
+        msg:
+          - "{{ inventory_hostname }}: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "CPU: {{ ansible_facts['processor_vcpus'] }}, RAM: {{ ansible_facts['memtotal_mb'] }} MB"
+          - "IP u mreži servera: {{ ansible_facts['default_ipv4']['address'] | default('nepoznato') }}"
+          - "grupe: {{ group_names | join(', ') }}"
+      tags: info
+
+    # --- register: rezultat taska u varijablu --------------------------------
+    - name: Koliko je slobodnog mjesta na disku
+      ansible.builtin.command: df --output=avail -m /
+      register: disk
+      changed_when: false         # samo čita, nikad ništa ne mijenja
+      check_mode: false           # pa se smije izvršiti i u --check načinu
+      tags: info
+
+    - name: Provjeri da ima dovoljno mjesta
+      ansible.builtin.assert:
+        that: disk.stdout_lines[1] | trim | int > min_slobodno_mb
+        success_msg: "Slobodno {{ disk.stdout_lines[1] | trim }} MB"
+        fail_msg: "Premalo mjesta: {{ disk.stdout_lines[1] | trim }} MB < {{ min_slobodno_mb }} MB"
+      tags: info
+
+    # --- when: task samo na nekim serverima ----------------------------------
+    - name: Uloga servera, samo na web serverima
+      ansible.builtin.copy:
+        dest: /etc/uloga
+        content: "web\n"
+        mode: "0644"
+      when: "'web' in group_names"
+
+    - name: Uloga servera, samo na bazi
+      ansible.builtin.copy:
+        dest: /etc/uloga
+        content: "db\n"
+        mode: "0644"
+      when: inventory_hostname in groups['db']
+
+    - name: Postoji li nginx na serveru?
+      ansible.builtin.stat:
+        path: /usr/sbin/nginx
+      register: nginx_bin
+      tags: info
+
+    - name: Javi gdje nginxa nema
+      ansible.builtin.debug:
+        msg: "Na {{ inventory_hostname }} nema nginxa (03-nginx.yml ga stavlja samo na grupu web)."
+      when: not nginx_bin.stat.exists
+      tags: info
+
+    # --- petlje ---------------------------------------------------------------
+    - name: Mape aplikacije, svaka sa svojim pravima
+      ansible.builtin.file:
+        path: "/opt/praktikum/{{ item.ime }}"
+        state: directory
+        mode: "{{ item.prava }}"
+      loop:
+        - { ime: config, prava: "0755" }
+        - { ime: logs, prava: "0775" }
+        - { ime: tajne, prava: "0700" }
+      loop_control:
+        label: "{{ item.ime }}"
+
+    - name: Postavke aplikacije u app.env (jedan redak po postavci)
+      ansible.builtin.lineinfile:
+        path: /opt/praktikum/config/app.env
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+        create: true
+        mode: "0644"
+      loop: "{{ postavke | dict2items }}"   # {APP_ENV: staging} → [{key: APP_ENV, value: staging}]
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Pročitaj app.env
+      ansible.builtin.slurp:
+        src: /opt/praktikum/config/app.env
+      register: app_env_datoteka
+
+    - name: Ispiši app.env
+      ansible.builtin.debug:
+        msg: "{{ (app_env_datoteka.content | b64decode).splitlines() }}"

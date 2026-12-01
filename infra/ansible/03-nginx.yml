@@ -1,11 +1,17 @@
 # 3. playbook: web server. Nova stvar je handler: nginx se ponovno učita
-# samo kad se stranica stvarno promijenila.
+# samo kad se konfiguracija ili stranica stvarno promijenila.
 - name: Web server
   hosts: web
   become: true
+  tags: nginx                     # za site.yml --tags nginx
 
   vars:
     naslov: "Pozdrav iz praktikuma!"
+    # Popis za petlju u templateu ({% for %} u index.html.j2).
+    znacajke:
+      - nginx s konfiguracijom iz templatea
+      - "/health za provjeru rada"
+      - boja iz inventoryja (host var)
 
   tasks:
     - name: Instaliraj nginx
@@ -22,12 +28,36 @@
       # U --check načinu nginx nije stvarno instaliran, pa servisa još nema.
       ignore_errors: "{{ ansible_check_mode }}"
 
+    - name: Konfiguracija stranice iz templatea
+      ansible.builtin.template:
+        src: templates/nginx-site.conf.j2
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+      notify: Ponovno učitaj nginx
+
     - name: Postavi početnu stranicu
       ansible.builtin.template:
         src: templates/index.html.j2
         dest: /var/www/html/index.html
         mode: "0644"
       notify: Ponovno učitaj nginx
+
+    # Handleri se inače izvrše tek na kraju playa. Provjera ispod treba
+    # novu konfiguraciju već sada, pa ih pokrećemo odmah.
+    - name: Izvrši handlere odmah
+      ansible.builtin.meta: flush_handlers
+
+    - name: Provjeri da stranica odgovara
+      ansible.builtin.uri:
+        url: http://localhost/health
+        return_content: true
+      register: health
+      failed_when: "'ok' not in health.content"
+      check_mode: false           # samo čita, pa smije i u --check načinu
+
+    - name: Ispiši odgovor
+      ansible.builtin.debug:
+        msg: "/health → {{ health.status }} {{ health.content | trim }}"
 
   handlers:
     - name: Ponovno učitaj nginx
@@ -40,6 +70,7 @@
 - name: Baza podataka
   hosts: db
   become: true
+  tags: baza
 
   tasks:
     - name: Instaliraj PostgreSQL

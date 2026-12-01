@@ -3,6 +3,7 @@
 - name: Web server
   hosts: web
   become: true
+  tags: nginx                     # za site.yml --tags nginx
 
   vars:
     naslov: "Pozdrav iz praktikuma!"
@@ -69,6 +70,7 @@
 - name: Baza podataka
   hosts: db
   become: true
+  tags: baza
 
   tasks:
     - name: Instaliraj PostgreSQL

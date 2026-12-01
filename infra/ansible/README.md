@@ -13,6 +13,7 @@ ansible-playbook 02-korisnik-i-datoteke.yml
 ansible-playbook 03-nginx.yml  # zatim otvori http://localhost:8081 (web1) i :8082 (web2), te /health
 ansible-playbook 04-postgresql.yml   # zatim: psql -h localhost -p 5433 -U student praktikum (lozinka student123)
 ansible-playbook 05-facts-petlje-uvjeti.yml   # facts, register, when, petlje; --tags info za brzi pregled
+ansible-playbook site.yml      # ili sve gore odjednom, redom 01–05
 make -C ../.. server-down      # obriši servere i kreni od nule
 ```
 
@@ -28,6 +29,7 @@ make -C ../.. server-down      # obriši servere i kreni od nule
 | `03-nginx.yml` | dva playa: na `web` nginx (konfiguracija i stranica iz templatea, handler, `flush_handlers`, provjera `/health` s `uri`), na `db` PostgreSQL |
 | `04-postgresql.yml` | PostgreSQL za spajanje izvana: `lineinfile`, korisnik i baza, `become_user` |
 | `05-facts-petlje-uvjeti.yml` | facts, `register`, `assert`, `when`, `stat`, petlje po popisu i rječniku, tagovi |
+| `site.yml` | poziva 01–05 redom (`import_playbook`); jedna naredba za cijelu infrastrukturu |
 | `templates/` | Jinja2 predlošci (`.j2`): `motd`, `index.html`, `nginx-site.conf` |
 | `.ssh/` | SSH ključ koji `make server-up` napravi; **nije u gitu** |
 
@@ -167,3 +169,25 @@ U templateu je petlja `{% for %}`:
 - **`when`** je uvjet bez `{{ }}`. Česti uvjeti: `'web' in group_names` (server je u grupi), `ansible_facts['distribution'] == 'Ubuntu'`, rezultat prethodnog taska.
 - **`changed_when: false`** na `command` koji samo čita: bez toga je task uvijek `changed`.
 - **`tags`** označe taskove; `--tags info` izvrši samo njih.
+
+## `site.yml`: sve jednom naredbom
+
+```yaml
+- name: Paketi
+  ansible.builtin.import_playbook: 01-paketi.yml
+  tags: paketi
+- name: Nginx i PostgreSQL
+  ansible.builtin.import_playbook: 03-nginx.yml   # tagovi nginx i baza su na playovima unutra
+# … 02, 04, 05
+```
+
+`import_playbook` uključi playbook kao da je napisan na tom mjestu. Svaki playbook i dalje radi i samostalno. Ime `site.yml` je dogovor: tko otvori repozitorij, zna da je to ulazna točka.
+
+```bash
+ansible-playbook site.yml                     # sve, redom
+ansible-playbook site.yml --limit web         # sve, samo na web1 i web2
+ansible-playbook site.yml --tags baza         # samo PostgreSQL (03 dio za db + 04)
+ansible-playbook site.yml --list-tasks        # popis bez izvršavanja
+```
+
+Redoslijed je bitan: `04-postgresql.yml` treba PostgreSQL koji instalira `03-nginx.yml`.

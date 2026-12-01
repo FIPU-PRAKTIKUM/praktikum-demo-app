@@ -1,0 +1,29 @@
+# Cijela infrastruktura jednom naredbom: playbookovi 01–05 redom.
+#
+#   ansible-playbook site.yml                     # sve, na sve servere
+#   ansible-playbook site.yml --limit web         # sve, samo web1 i web2
+#   ansible-playbook site.yml --tags nginx,baza   # samo neki koraci
+#   ansible-playbook site.yml --list-tasks        # što bi se izvršilo, bez izvršavanja
+#
+# import_playbook uključi playbook kao da je napisan ovdje. Svaki i dalje radi
+# i samostalno (ansible-playbook 03-nginx.yml).
+# Redoslijed je bitan: 04 treba PostgreSQL koji instalira 03.
+
+- name: Paketi
+  ansible.builtin.import_playbook: 01-paketi.yml
+  tags: paketi
+
+- name: Korisnici i datoteke
+  ansible.builtin.import_playbook: 02-korisnik-i-datoteke.yml
+  tags: korisnici
+
+- name: Nginx i PostgreSQL
+  ansible.builtin.import_playbook: 03-nginx.yml   # tagovi su na playovima unutra: nginx i baza
+
+- name: Pristup bazi
+  ansible.builtin.import_playbook: 04-postgresql.yml
+  tags: baza
+
+- name: Provjere
+  ansible.builtin.import_playbook: 05-facts-petlje-uvjeti.yml
+  tags: provjere

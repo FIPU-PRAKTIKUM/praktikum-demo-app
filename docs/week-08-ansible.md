@@ -110,7 +110,7 @@ Za sve što se ponavlja piše se playbook.
 
 ---
 
-## 4. Pet playbooka
+## 4. Pet playbooka i `site.yml`
 
 Kod je u [`infra/ansible/`](../infra/ansible/), objašnjenje u [README-u](../infra/ansible/README.md). Svaki sljedeći dodaje nešto novo.
 
@@ -415,6 +415,43 @@ ansible-playbook 05-facts-petlje-uvjeti.yml -e app_env=production --diff   # mij
 ```
 
 **Tagovi** (`tags: info`) označe taskove, a `--tags info` izvrši samo njih. Ovdje su to taskovi koji samo čitaju, pa `--tags info` služi kao brzi pregled servera.
+
+### 4.6 `site.yml`: sve jednom naredbom
+
+Na pravim projektima se playbookovi ne pokreću jedan po jedan. Jedan **`site.yml`** ih poziva redom:
+
+```yaml
+- name: Paketi
+  ansible.builtin.import_playbook: 01-paketi.yml
+  tags: paketi
+
+- name: Korisnici i datoteke
+  ansible.builtin.import_playbook: 02-korisnik-i-datoteke.yml
+  tags: korisnici
+
+- name: Nginx i PostgreSQL
+  ansible.builtin.import_playbook: 03-nginx.yml   # tagovi nginx i baza su na playovima unutra
+
+- name: Pristup bazi
+  ansible.builtin.import_playbook: 04-postgresql.yml
+  tags: baza
+
+- name: Provjere
+  ansible.builtin.import_playbook: 05-facts-petlje-uvjeti.yml
+  tags: provjere
+```
+
+```bash
+ansible-playbook site.yml                     # cijela infrastruktura od nule
+ansible-playbook site.yml                     # drugi put: changed=0 na sva tri servera
+ansible-playbook site.yml --tags baza         # samo dio za bazu
+ansible-playbook site.yml --limit web1        # sve, ali samo na jednom serveru
+```
+
+- **`import_playbook`** uključi playbook kao da je napisan na tom mjestu. Svaki playbook i dalje radi i sam.
+- **Redoslijed je bitan**: `04` treba PostgreSQL iz `03`.
+- `03-nginx.yml` ima dva playa, pa tag nije na importu nego na svakom playu unutra (`tags: nginx`, `tags: baza`). Tako `--tags baza` ne dira web servere.
+- Nakon `make server-down && make server-up` jedna naredba vrati sva tri servera u isto stanje. To je cijela poanta: server se ne popravlja ručno, nego se **ponovno napravi iz koda**.
 
 ### Korisne zastavice
 

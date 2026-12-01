@@ -204,7 +204,7 @@ docker image inspect ghcr.io/fipu-praktikum/praktikum-demo-app:latest \
 git log -1 --format=%H origin/main                                            # mora biti isti
 ```
 
-Za privatni paket `docker pull` traži prijavu: `gh auth token | docker login ghcr.io -u <user> --password-stdin`. Token treba scope `read:packages` (`gh auth refresh -s read:packages`).
+Za privatni paket `docker pull` traži prijavu: `gh auth token | docker login ghcr.io -u <user> --password-stdin`. Token treba scope `read:packages` (`gh auth refresh -s read:packages`). Sve o prijavi, ručnom pushu i greškama: [vodič za GHCR](ghcr-login.md).
 
 ---
 
@@ -310,7 +310,7 @@ Na grani `lab-07-…`, kao PR s labelom `lab-07`:
 - **`repository name must be lowercase`.** Ime imagea je složeno ručno iz `github.repository` u kojem su velika slova. Koristi `metadata-action` ili `${GITHUB_REPOSITORY,,}` u bashu.
 - **`publish` se ne pokreće ni nakon mergea.** `if` uspoređuje s `refs/heads/master`, ili `on: push` nema `branches: [main]`.
 - **Image je objavljen, ali `version` je `dev`.** `build-args` nije postavljen u jobu `publish` (nego samo u `build`), ili Dockerfile nema `ARG` → `ENV`.
-- **`docker pull` traži prijavu** (`unauthorized`). Paket je još privatan. Promijeni vidljivost ili se prijavi (poglavlje 4).
+- **`docker pull` traži prijavu** (`unauthorized`). Paket je još privatan. Promijeni vidljivost ili se prijavi (poglavlje 4, [vodič za GHCR](ghcr-login.md)).
 - **`no matching manifest for linux/arm64/v8`** na Macu s M čipom. Image je izgrađen samo za `linux/amd64`. Dodaj `setup-qemu-action` i `platforms` (3.6), ili privremeno `docker pull --platform linux/amd64 …`.
 - **`manifest unknown`** za `API_TAG=<sha>`. Tag je kratki SHA (7 znakova), a objavljen je puni. Koristi `git rev-parse <kratki>` za puni.
 - **Tag `checkpoint-1` je na krivoj grani** ili samo lokalno. `git push origin checkpoint-1` i provjeri s `git ls-remote --tags origin`.

@@ -19,6 +19,7 @@ Plan vježbi tjedan po tjedan je u [README-u repozitorija](../README.md#plan-vje
 | --- | --- |
 | [`lab-submission.md`](lab-submission.md) | **svaki lab** — cijeli put od grane do mergea, redom po koracima |
 | [`github-education.md`](github-education.md) | kako aktivirati Student Developer Pack i što ako je prijava odbijena |
+| [`ghcr-login.md`](ghcr-login.md) | `docker login` u GitHub Container Registry: token, pull, ručni push, česte greške |
 | [`git-cheatsheet.md`](git-cheatsheet.md) | sve git i GitHub naredbe: postavljanje, predaja laba, grane, checkpointi, popravljanje grešaka |
 | [`../kind/README.md`](../kind/README.md) | lokalni Kubernetes cluster i česti problemi |
 

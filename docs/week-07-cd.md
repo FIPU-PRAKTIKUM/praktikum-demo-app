@@ -95,6 +95,7 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 
       - name: Login to GHCR
@@ -117,6 +118,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./app
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -161,7 +163,29 @@ U [`Dockerfileu`](../app/Dockerfile) (4. tjedan) `ARG APP_VERSION` postaje `ENV 
 
 ### 3.5 Cache
 
-`cache-from: type=gha` čita slojeve koje je job `build` upravo spremio (`cache-to` u 6. tjednu). `publish` zato ne builda ništa ispočetka, nego samo složi image iz cachea i pošalje ga. Traje nekoliko sekundi.
+`cache-from: type=gha` čita slojeve koje je job `build` upravo spremio (`cache-to` u 6. tjednu). Za `linux/amd64` `publish` zato ne builda ništa ispočetka, nego samo složi image iz cachea. Dio za `linux/arm64` (3.6) se builda pod emulacijom, pa job traje minutu-dvije.
+
+### 3.6 Dvije arhitekture: `platforms`
+
+GitHub runner je x86 (`linux/amd64`). Image izgrađen samo za njega na Macu s Apple Silicon čipom (M1, M2…, arhitektura `linux/arm64`) ne prolazi:
+
+```text
+no matching manifest for linux/arm64/v8 in the manifest list entries
+```
+
+```yaml
+- uses: docker/setup-qemu-action@v4          # QEMU: runner može izvršavati arm64 naredbe
+...
+platforms: linux/amd64,linux/arm64           # jedan tag, dvije varijante imagea
+```
+
+Pod istim tagom se objavi **manifest list**: popis varijanti po arhitekturi. `docker pull` sam odabere onu koja odgovara računalu. Provjera:
+
+```bash
+docker buildx imagetools inspect ghcr.io/fipu-praktikum/praktikum-demo-app:latest   # Platform: linux/amd64, linux/arm64
+```
+
+Bez toga na Macu radi samo `docker pull --platform linux/amd64 …` (emulacija, sporije). Kind cluster u 10. tjednu na Macu također povlači arm64 varijantu.
 
 ---
 
@@ -287,6 +311,7 @@ Na grani `lab-07-…`, kao PR s labelom `lab-07`:
 - **`publish` se ne pokreće ni nakon mergea.** `if` uspoređuje s `refs/heads/master`, ili `on: push` nema `branches: [main]`.
 - **Image je objavljen, ali `version` je `dev`.** `build-args` nije postavljen u jobu `publish` (nego samo u `build`), ili Dockerfile nema `ARG` → `ENV`.
 - **`docker pull` traži prijavu** (`unauthorized`). Paket je još privatan. Promijeni vidljivost ili se prijavi (poglavlje 4).
+- **`no matching manifest for linux/arm64/v8`** na Macu s M čipom. Image je izgrađen samo za `linux/amd64`. Dodaj `setup-qemu-action` i `platforms` (3.6), ili privremeno `docker pull --platform linux/amd64 …`.
 - **`manifest unknown`** za `API_TAG=<sha>`. Tag je kratki SHA (7 znakova), a objavljen je puni. Koristi `git rev-parse <kratki>` za puni.
 - **Tag `checkpoint-1` je na krivoj grani** ili samo lokalno. `git push origin checkpoint-1` i provjeri s `git ls-remote --tags origin`.
 - **Lozinka u imageu.** `COPY . .` u Dockerfileu je kopirao `.env`. Image je sad javan, pa je lozinka javna: promijeni je i popravi `.dockerignore`.

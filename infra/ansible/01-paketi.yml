@@ -13,6 +13,7 @@
       - jq
       - unzip
       - tzdata                    # /usr/share/zoneinfo, treba za vremensku zonu
+      - vim
     # Ono čega na serveru NE smije biti. Ako paketa nema, task javi "ok".
     nepotrebno:
       - nano

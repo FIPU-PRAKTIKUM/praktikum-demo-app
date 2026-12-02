@@ -74,7 +74,7 @@ def new_code() -> str:
 
 @app.get("/")
 def root() -> dict:
-    return {"message": "Pozdrav iz praktikuma!", "version": APP_VERSION}
+    return {"message": "Pozdrav iz praktikuma (7. tjedan)!", "version": APP_VERSION}
 
 
 @app.get("/health")

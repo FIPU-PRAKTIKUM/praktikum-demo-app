@@ -1,6 +1,6 @@
 # Dev okruženje (lokalni kind cluster). Samo razlike u odnosu na values.yaml.
 # Ovu datoteku koristi Argo CD (argocd/application.yaml): promjena ovdje + push = deploy.
 api:
-  replicaCount: 3
+  replicaCount: 2
   image:
     tag: bfa079d4ee815df90c0d91c42c4d1254aefc34b4

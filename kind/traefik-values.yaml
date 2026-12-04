@@ -31,3 +31,13 @@ updateStrategy:
 ingressClass:
   enabled: true
   isDefaultClass: true
+
+# Traefik upisuje adresu u status Ingressa (kubectl get ingress → ADDRESS).
+# Sa ClusterIP servisom nema što upisati, a Argo CD tada Ingress (i cijelu
+# aplikaciju) vidi kao "Progressing". Zato javljamo localhost.
+providers:
+  kubernetesIngress:
+    publishedService:
+      enabled: false
+additionalArguments:
+  - --providers.kubernetesingress.ingressendpoint.hostname=localhost

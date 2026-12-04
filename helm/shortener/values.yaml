@@ -1,0 +1,39 @@
+# Zadane vrijednosti. Okruženja ih nadjačavaju svojim datotekama:
+#   helm install shortener helm/shortener -f helm/shortener/values-dev.yaml
+# Sve što piše {{ .Values.nešto }} u templates/ dolazi odavde.
+
+api:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/fipu-praktikum/praktikum-demo-app
+    tag: bfa079d4ee815df90c0d91c42c4d1254aefc34b4   # puni SHA commita, nikad latest
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { memory: 256Mi }
+
+# Konfiguracija koja nije tajna (postaje ConfigMap).
+config:
+  postgresDb: app
+  cacheTtl: "3600"
+
+# Lozinka NE ide u values: values su u gitu, a Argo CD čita git.
+# Secret napraviš sam prije deploya:  make k8s-secret NS=<namespace>
+existingSecret: shortener-db
+
+db:
+  image: postgres:16
+  storage: 1Gi
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+cache:
+  image: redis:7
+  resources:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+ingress:
+  enabled: true
+  className: traefik      # make ingress-up
+  host: ""                # prazno = svaki host, aplikacija je na http://localhost

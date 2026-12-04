@@ -1,0 +1,8 @@
+# Opis charta. version = verzija charta (mijenjaš kad mijenjaš templateove),
+# appVersion = verzija aplikacije (samo informativno; pravi tag je u values).
+apiVersion: v2
+name: shortener
+description: URL shortener s vježbi — API, PostgreSQL i Redis
+type: application
+version: 0.1.0
+appVersion: "bfa079d"

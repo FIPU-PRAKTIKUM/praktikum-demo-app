@@ -2,7 +2,7 @@
 
 Konfiguracija lokalnog Kubernetes clustera. **kind** (Kubernetes IN Docker) pokreće cijeli cluster kao Docker kontejnere na tvom računalu. Nema clouda, računa ni kartice, a cluster se diže za minutu i briše bez traga.
 
-Cluster koristimo od 10. tjedna, ali ga podižemo već u 1. tjednu da provjerimo radi li okruženje.
+Cluster koristimo od 9. tjedna, ali ga podižemo već u 1. tjednu da provjerimo radi li okruženje.
 
 ```bash
 make cluster-up     # kind create cluster --config kind/kind-config.yaml
@@ -18,7 +18,7 @@ apiVersion: kind.x-k8s.io/v1alpha4
 name: praktikum
 ```
 
-Svaki Kubernetes-stil YAML počinje s `kind` (koja vrsta objekta) i `apiVersion` (koja verzija sheme). Taj isti obrazac vidjet ćemo u svakom manifestu u 10. tjednu. `name` je ime clustera; `kubectl` context se zove `kind-praktikum`.
+Svaki Kubernetes-stil YAML počinje s `kind` (koja vrsta objekta) i `apiVersion` (koja verzija sheme). Taj isti obrazac vidjet ćemo u svakom manifestu u 9. tjednu. `name` je ime clustera; `kubectl` context se zove `kind-praktikum`.
 
 ```yaml
 nodes:
@@ -36,7 +36,7 @@ Cluster ima jedan node koji je istovremeno control plane (mozak clustera: API se
             node-labels: "ingress-ready=true"
 ```
 
-Nodeu dodajemo label `ingress-ready=true`. Ingress controller koji instaliramo u 11. tjednu traži node s tim labelom da bi se na njemu pokrenuo.
+Nodeu dodajemo label `ingress-ready=true`. Ingress controller (Traefik) koji instaliramo u 10. tjednu (`make ingress-up`) traži node s tim labelom da bi se na njemu pokrenuo.
 
 ```yaml
     extraPortMappings:
@@ -46,7 +46,7 @@ Nodeu dodajemo label `ingress-ready=true`. Ingress controller koji instaliramo u
         hostPort: 443
 ```
 
-Node je Docker kontejner, pa njegovi portovi nisu automatski dostupni s tvog računala. Ovo povezuje portove 80 i 443 kontejnera s portovima 80 i 443 tvog računala. Zahvaljujući tome u 11. tjednu aplikaciju otvaramo u browseru na `http://localhost`, bez `kubectl port-forward`.
+Node je Docker kontejner, pa njegovi portovi nisu automatski dostupni s tvog računala. Ovo povezuje portove 80 i 443 kontejnera s portovima 80 i 443 tvog računala. Zahvaljujući tome u 10. tjednu aplikaciju otvaramo u browseru na `http://localhost`, bez `kubectl port-forward`.
 
 ## Česti problemi
 

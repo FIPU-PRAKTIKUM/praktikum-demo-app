@@ -1,0 +1,32 @@
+# Argo CD Application: "u namespaceu shortener neka bude ono što piše u
+# helm/shortener na grani main". Argo CD to provjerava svake minute i sam
+# usklađuje cluster s gitom (GitOps).
+#
+#   make k8s-secret NS=shortener          # lozinka baze, jednom (ne ide u git)
+#   kubectl apply -f argocd/application.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shortener
+  namespace: argocd                 # Applicationi žive u namespaceu Argo CD-a
+spec:
+  project: default
+
+  source:                           # ŠTO: chart iz gita
+    repoURL: https://github.com/FIPU-PRAKTIKUM/praktikum-demo-app.git
+    targetRevision: main            # grana (ili tag, ili commit)
+    path: helm/shortener
+    helm:
+      valueFiles:
+        - values-dev.yaml           # relativno na path
+
+  destination:                      # GDJE: ovaj cluster, namespace shortener
+    server: https://kubernetes.default.svc
+    namespace: shortener
+
+  syncPolicy:
+    automated:
+      prune: true                   # obriši iz clustera ono što je obrisano iz gita
+      selfHeal: true                # ručna izmjena na clusteru (drift) se vraća na stanje iz gita
+    syncOptions:
+      - CreateNamespace=true

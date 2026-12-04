@@ -65,7 +65,7 @@ def health(response: Response) -> dict:
 
 `/health` odgovara na pitanje "jesam li spreman primati promet?". Proces koji radi, a ne može do baze, **nije** spreman. Zato `503`, a ne `200` s porukom o grešci: skripte, Docker i Kubernetes gledaju **status kod**, ne tekst. Skripta iz 2. tjedna (`curl -f`) to odmah prijavi kao `FAIL`.
 
-`host` u odgovoru pokazuje koji je kontejner odgovorio — u 10. tjednu tako vidimo raspodjelu prometa po podovima.
+`host` u odgovoru pokazuje koji je kontejner odgovorio — u 9. tjednu tako vidimo raspodjelu prometa po podovima.
 
 ### Redirect: prvo cache, onda baza
 
@@ -83,7 +83,7 @@ Klasični **cache-aside** obrazac. Redis je ubrzanje, ne izvor istine: ako padne
 
 ### Tablica pri pokretanju
 
-`lifespan` pri startu napravi tablicu `links` ako ne postoji. Ako baza tada ne radi, aplikacija **ne krene** — namjerno. U 5. tjednu `depends_on` u Composeu, a u 10. tjednu Kubernetes, pobrinut će se da se pokreće redom i ponovno.
+`lifespan` pri startu napravi tablicu `links` ako ne postoji. Ako baza tada ne radi, aplikacija **ne krene** — namjerno. U 5. tjednu `depends_on` u Composeu, a u 9. tjednu Kubernetes, pobrinut će se da se pokreće redom i ponovno.
 
 ## Pokretanje
 

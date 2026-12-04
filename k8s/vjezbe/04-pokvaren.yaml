@@ -1,0 +1,24 @@
+# Vježba 4: pod čeka i ne pokreće se. Na kojem nodeu je? Zašto ni na jednom?
+# Pokreni:  kubectl apply -f k8s/vjezbe/04-pokvaren.yaml
+# Obriši:   kubectl delete -f k8s/vjezbe/04-pokvaren.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 04-pokvaren
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: 04-pokvaren }
+  template:
+    metadata:
+      labels: { app: 04-pokvaren }   # drugi label: Service "api" ovaj pod ne vidi
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/fipu-praktikum/praktikum-demo-app:bfa079d4ee815df90c0d91c42c4d1254aefc34b4
+          envFrom:
+            - configMapRef: { name: shortener-config }
+            - secretRef: { name: shortener-db }
+          resources:
+            requests: { cpu: "64", memory: 96Mi }
+            limits: { memory: 256Mi }

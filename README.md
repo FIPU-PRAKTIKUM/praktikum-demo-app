@@ -30,7 +30,7 @@ Aplikacija je **URL shortener** (API + PostgreSQL + Redis) i zato nije na popisu
 | --- | --- |
 | [GitHub Education](docs/github-education.md) | prije prvog termina |
 | [Git šalabahter](docs/git-cheatsheet.md) | stalno — sve git i GitHub naredbe |
-| [kind cluster](kind/README.md) | 1. tjedan i od 10. tjedna |
+| [kind cluster](kind/README.md) | 1. tjedan i od 9. tjedna |
 | Lekcije po tjednima | [2. tjedan](docs/week-02-healthcheck.md) · [3. tjedan](docs/week-03-git-aplikacija.md) · ostale stižu tijekom semestra ([popis](docs/README.md#lekcije-po-tjednima)) |
 
 **Predlošci** (ispunjavaš ih u svom repou): [AI log](docs/ai-log.md) · [Postmortem](docs/postmortem.md)
@@ -69,9 +69,9 @@ Svaka mapa ima svoj `README.md`: što je u njoj, zašto postoji i objašnjenje k
 | 6 | [Continuous Integration](#6-tjedan--continuous-integration) | [`.github/workflows/`](.github/workflows/) | `lab-06` | `week-06` | planirano |
 | 7 | [Continuous Delivery](#7-tjedan--continuous-delivery) | [`.github/workflows/`](.github/workflows/) | `lab-07` | `week-07` | planirano |
 | 8 | [Configuration management](#8-tjedan--configuration-management) | [`infra/ansible/`](infra/ansible/) | `lab-08` | `week-08` | planirano |
-| 9 | [Otvoreno](#9-tjedan--otvoreno) | — | `lab-09` | `week-09` | otvoreno |
-| 10 | [Kubernetes I](#10-tjedan--kubernetes-i) | [`k8s/`](k8s/) | `lab-10` | `week-10` | planirano |
-| 11 | [Kubernetes II](#11-tjedan--kubernetes-ii) | [`helm/`](helm/), [`argocd/`](argocd/) | `lab-11` | `week-11` | planirano |
+| 9 | [Kubernetes I](#9-tjedan--kubernetes-i) | [`k8s/`](k8s/) | `lab-09` | `week-09` | planirano |
+| 10 | [Kubernetes II](#10-tjedan--kubernetes-ii) | [`helm/`](helm/), [`argocd/`](argocd/) | `lab-10` | `week-10` | planirano |
+| 11 | [Otvoreno](#11-tjedan--otvoreno) | — | `lab-11` | `week-11` | otvoreno |
 | 12 | [Observability](#12-tjedan--observability) | [`monitoring/`](monitoring/), [`app/`](app/) | `lab-12` | `week-12` | planirano |
 | 13 | [DevSecOps](#13-tjedan--devsecops) | [`.github/workflows/`](.github/workflows/) | `lab-13` | `week-13` | planirano |
 | 14 | [AI u DevOps praksi](#14-tjedan--ai-u-devops-praksi) | [`docs/`](docs/) | `lab-14` | `week-14` | planirano |
@@ -136,21 +136,23 @@ Checkpointi: tag `checkpoint-1` u 7. tjednu i `checkpoint-2` u 13. tjednu stavlj
 - **Lekcija:** [`docs/week-08-ansible.md`](docs/week-08-ansible.md).
 - **Zadatak `lab-08`:** idempotentan playbook s rolama i vaultom koji na čistom serveru digne tvoj stack.
 
-### 9. tjedan — Otvoreno
+### 9. tjedan — Kubernetes I
 
-- Tema se određuje naknadno (Infrastructure as Code je izbačen zbog vremena).
+- **Na vježbama:** od `compose.yaml` do manifesta: Deployment, StatefulSet s diskom, Service, ConfigMap, Secret, probe i resursi. Replike, self-healing, rolling update. Debugging pet namjerno pokvarenih podova s `kubectl describe` i `kubectl logs`: troubleshooting postupak iz 2. tjedna, samo s `kubectl`.
+- **Kod:** [`k8s/`](k8s/) · objašnjenje linija po liniju u [`k8s/README.md`](k8s/README.md); cluster iz [`kind/`](kind/).
+- **Lekcija:** [`docs/week-09-kubernetes.md`](docs/week-09-kubernetes.md).
+- **Zadatak `lab-09`:** cijeli stack projekta radi na kind clusteru, s probama, resursima i lozinkom izvan gita.
 
-### 10. tjedan — Kubernetes I
+### 10. tjedan — Kubernetes II
 
-- **Na vježbama:** manifesti za shortener — Deployment, Service, ConfigMap, Secret, probe, resources; debugging s `kubectl describe` i `kubectl logs`. Troubleshooting postupak iz 2. tjedna, samo s `kubectl`.
-- **Kod:** [`k8s/`](k8s/), cluster iz [`kind/`](kind/).
-- **Zadatak `lab-10`:** aplikacija radi na kind clusteru.
-
-### 11. tjedan — Kubernetes II
-
-- **Na vježbama:** Helm chart iz manifesta, Argo CD `Application`; commit u `helm/` i automatski sync; ručna izmjena na clusteru kao primjer drifta.
+- **Na vježbama:** Helm chart iz manifesta (`values-dev` / `values-prod`), install, upgrade, rollback; Ingress s Traefikom na `http://localhost`; Argo CD `Application`: commit u `helm/` i automatski sync, ručna izmjena na clusteru kao primjer drifta.
 - **Kod:** [`helm/`](helm/), [`argocd/`](argocd/); ingress koristi portove iz [`kind/kind-config.yaml`](kind/kind-config.yaml).
-- **Zadatak `lab-11`:** Helm chart + Argo CD GitOps.
+- **Lekcija:** [`docs/week-10-helm-argocd.md`](docs/week-10-helm-argocd.md).
+- **Zadatak `lab-10`:** Helm chart + Argo CD GitOps.
+
+### 11. tjedan — Otvoreno
+
+- Tema se određuje naknadno (Kubernetes je pomaknut na 9. i 10. tjedan, Infrastructure as Code je izbačen zbog vremena).
 
 ### 12. tjedan — Observability
 

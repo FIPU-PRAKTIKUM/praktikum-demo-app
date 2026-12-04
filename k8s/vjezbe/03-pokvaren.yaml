@@ -1,0 +1,27 @@
+# Vježba 3: STATUS je Running, a ipak ne dobiva promet. Zašto READY nije 1/1?
+# Pokreni:  kubectl apply -f k8s/vjezbe/03-pokvaren.yaml
+# Obriši:   kubectl delete -f k8s/vjezbe/03-pokvaren.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 03-pokvaren
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: 03-pokvaren }
+  template:
+    metadata:
+      labels: { app: 03-pokvaren }   # drugi label: Service "api" ovaj pod ne vidi
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/fipu-praktikum/praktikum-demo-app:bfa079d4ee815df90c0d91c42c4d1254aefc34b4
+          envFrom:
+            - configMapRef: { name: shortener-config }
+            - secretRef: { name: shortener-db }
+          readinessProbe:
+            httpGet: { path: /zdravlje, port: 8000 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }

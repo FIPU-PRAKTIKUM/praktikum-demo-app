@@ -110,7 +110,7 @@ Svaki lab ima svoje kriterije prihvaćanja u lekciji tog tjedna (npr. [`docs/wee
 - **Tko prvi prijavi, taj dobije.** Dvoje studenata ne može imati istu aplikaciju.
 - **Rok za odabir i prijavu: kraj 2. tjedna.** Vlastiti prijedlog mora biti odobren do tog roka.
 - Minimum: **API + baza + Redis**, `/health` koji provjerava obje veze, nekoliko testova.
-- **Odaberi jednostavno.** Svaka dodatna komponenta znači još jedan Dockerfile, još jedan servis u composeu, još jedan Deployment i još jednu stvar koja može puknuti u 10. tjednu.
+- **Odaberi jednostavno.** Svaka dodatna komponenta znači još jedan Dockerfile, još jedan servis u composeu, još jedan Deployment i još jednu stvar koja može puknuti u 9. tjednu.
 
 ### Checkpointi
 
@@ -258,7 +258,7 @@ Brisanje u sljedećem commitu **nije dovoljno** — secret ostaje u povijesti.
 Kolegij nosi 6 ECTS, što je oko 180 sati ukupno. Nakon 60 sati nastave ostaje oko **8 sati tjedno** samostalnog rada. Ako ti treba znatno više, javi se — vjerojatno je aplikacija prevelika ili negdje zapinješ.
 
 **Moj repozitorij je slučajno javan. Je li to problem?**
-Prebaci ga na privatan (Settings → General → Danger Zone → Change visibility) i provjeri da u povijesti nema secreta. Image u GHCR-u može biti javan — to je u redu i olakšava rad u 10. i 11. tjednu.
+Prebaci ga na privatan (Settings → General → Danger Zone → Change visibility) i provjeri da u povijesti nema secreta. Image u GHCR-u može biti javan — to je u redu i olakšava rad u 9. i 10. tjednu.
 
 **Zašto se ne ocjenjuje aplikacija?**
 Jer kolegij uči kako se softver isporučuje i održava, a ne kako se piše. Na poslu ćeš jednako često dobiti tuđu aplikaciju koju treba deployati kao što ćeš pisati svoju.

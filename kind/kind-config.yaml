@@ -12,7 +12,7 @@ nodes:
           kubeletExtraArgs:
             node-labels: "ingress-ready=true"
     extraPortMappings:
-      # HTTP/HTTPS za ingress (11. tjedan)
+      # HTTP/HTTPS za ingress (10. tjedan, make ingress-up)
       - containerPort: 80
         hostPort: 80
         protocol: TCP

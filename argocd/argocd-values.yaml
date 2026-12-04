@@ -1,0 +1,13 @@
+# Argo CD na laptopu (make argocd-up): samo dijelovi koji nam trebaju.
+
+configs:
+  params:
+    server.insecure: true            # UI preko običnog HTTP-a na port-forwardu, bez upozorenja o certifikatu
+  cm:
+    timeout.reconciliation: 60s      # provjeri git svake minute (zadano 3 min); za demo i Refresh gumb
+
+dex:
+  enabled: false                     # SSO prijava nam ne treba; prijava je admin + lozinka
+
+notifications:
+  enabled: false

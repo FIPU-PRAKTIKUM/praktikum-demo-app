@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+data:
+  POSTGRES_HOST: {{ .Release.Name }}-db       # ime Servicea iz db.yaml
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: {{ .Values.config.postgresDb | quote }}
+  REDIS_URL: redis://{{ .Release.Name }}-cache:6379/0
+  CACHE_TTL: {{ .Values.config.cacheTtl | quote }}

@@ -1,0 +1,57 @@
+# API (URL shortener). Image je onaj koji je CI objavio u GHCR (7. tjedan),
+# s tagom = puni SHA commita. Nikad :latest — ne bi se znalo što je pokrenuto.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  replicas: 2                     # dva poda; Service dijeli promet između njih
+  selector:
+    matchLabels:
+      app: api                    # Deployment upravlja podovima s ovim labelom…
+  template:
+    metadata:
+      labels:
+        app: api                  # …a ovo je label koji novi podovi dobiju
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/fipu-praktikum/praktikum-demo-app:bfa079d4ee815df90c0d91c42c4d1254aefc34b4
+          ports:
+            - containerPort: 8000
+          envFrom:                # sve varijable iz ConfigMapa i Secreta odjednom
+            - configMapRef:
+                name: shortener-config
+            - secretRef:
+                name: shortener-db
+          readinessProbe:         # smije li pod dobivati promet? /health provjerava bazu i Redis
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:          # je li proces živ? NE /health: kad padne baza, restart API-ja ne pomaže
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }   # koliko scheduler rezervira na nodeu
+            limits: { memory: 256Mi }              # iznad ovoga kernel ubije proces (OOMKilled)
+          securityContext:
+            runAsNonRoot: true    # odbij pokretanje kao root
+            runAsUser: 10001      # UID iz Dockerfilea (USER app); bez broja Kubernetes ne zna provjeriti runAsNonRoot
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api                      # promet ide svim podovima s ovim labelom koji su Ready
+  ports:
+    - port: 8000
+      targetPort: 8000

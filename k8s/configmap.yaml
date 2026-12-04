@@ -1,0 +1,13 @@
+# Konfiguracija koja NIJE tajna: kamo se spojiti. Isto što su bile varijable
+# u .env i compose.yaml (5. tjedan), samo sad živi u clusteru.
+# Lozinka nije ovdje: ona je u Secretu shortener-db (make k8s-secret).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shortener-config
+data:
+  POSTGRES_HOST: db              # ime Servicea iz db.yaml = DNS ime u clusteru
+  POSTGRES_PORT: "5432"          # vrijednosti su uvijek stringovi, pa brojevi idu u navodnike
+  POSTGRES_DB: app
+  REDIS_URL: redis://cache:6379/0  # cache = ime Servicea iz cache.yaml
+  CACHE_TTL: "3600"

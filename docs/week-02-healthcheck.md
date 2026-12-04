@@ -1,6 +1,6 @@
 # 2. tjedan — Linux za ops: health check skripta
 
-Ovaj tjedan pišemo prvu automatizaciju: skriptu koja provjerava rade li naši servisi, zapisuje rezultat u log i može se pokretati sama, bez nas, preko crona. Ista ideja, samo s drugim alatima, vratit će se kroz cijeli semestar: u Dockeru (5. tjedan), u Kubernetesu (10. tjedan) i u monitoringu (12. tjedan).
+Ovaj tjedan pišemo prvu automatizaciju: skriptu koja provjerava rade li naši servisi, zapisuje rezultat u log i može se pokretati sama, bez nas, preko crona. Ista ideja, samo s drugim alatima, vratit će se kroz cijeli semestar: u Dockeru (5. tjedan), u Kubernetesu (9. tjedan) i u monitoringu (12. tjedan).
 
 Na kraju ovog tjedna trebao bi znati:
 
@@ -136,7 +136,7 @@ Na vježbama ćemo namjerno srušiti API i proći kroz istragu kao u pravom inci
 4. **Što kaže sam servis?** Pogledaj ispis u terminalu gdje radi (ili njegov log). Tražimo zadnju grešku prije pada.
 5. **Popravi, pokreni ponovno, provjeri** da se u logu opet pojavljuje `OK`.
 
-Redoslijed je uvijek isti: **simptom → mreža → proces → logovi servisa → popravak → provjera.** Isti postupak koristit ćemo u 10. tjednu s `kubectl` i u 14. tjednu na simuliranom incidentu.
+Redoslijed je uvijek isti: **simptom → mreža → proces → logovi servisa → popravak → provjera.** Isti postupak koristit ćemo u 9. tjednu s `kubectl` i u 14. tjednu na simuliranom incidentu.
 
 ---
 

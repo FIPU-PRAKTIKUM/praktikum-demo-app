@@ -1,0 +1,24 @@
+# Vježba 5: pada odmah nakon pokretanja, a logovi su prazni. Što kaže describe pod Last State?
+# Pokreni:  kubectl apply -f k8s/vjezbe/05-pokvaren.yaml
+# Obriši:   kubectl delete -f k8s/vjezbe/05-pokvaren.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 05-pokvaren
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: 05-pokvaren }
+  template:
+    metadata:
+      labels: { app: 05-pokvaren }   # drugi label: Service "api" ovaj pod ne vidi
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/fipu-praktikum/praktikum-demo-app:bfa079d4ee815df90c0d91c42c4d1254aefc34b4
+          envFrom:
+            - configMapRef: { name: shortener-config }
+            - secretRef: { name: shortener-db }
+          resources:
+            requests: { cpu: 50m, memory: 16Mi }
+            limits: { memory: 16Mi }

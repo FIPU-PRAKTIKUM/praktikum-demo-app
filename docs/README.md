@@ -36,6 +36,8 @@ Svaki tjedan ima jedan dokument: teorija potrebna za vježbu, koraci koje radimo
 | 6 | [Continuous Integration](week-06-ci.md) | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) |
 | 7 | [Continuous Delivery: GHCR i checkpoint 1](week-07-cd.md) | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`compose.staging.yaml`](../compose.staging.yaml) |
 | 8 | [Configuration management: Ansible](week-08-ansible.md) | [`infra/ansible/`](../infra/ansible/README.md) |
+| 9 | [Kubernetes I: od Composea do clustera](week-09-kubernetes.md) | [`k8s/`](../k8s/README.md) |
+| 10 | [Kubernetes II: Helm, Ingress i Argo CD](week-10-helm-argocd.md) | [`helm/`](../helm/README.md), [`argocd/`](../argocd/README.md) |
 
 ## Predlošci
 

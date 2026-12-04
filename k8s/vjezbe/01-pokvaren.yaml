@@ -1,0 +1,24 @@
+# Vježba 1: pod se ne može ni pokrenuti. Što kaže STATUS? Gdje piše zašto?
+# Pokreni:  kubectl apply -f k8s/vjezbe/01-pokvaren.yaml
+# Obriši:   kubectl delete -f k8s/vjezbe/01-pokvaren.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: 01-pokvaren
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: 01-pokvaren }
+  template:
+    metadata:
+      labels: { app: 01-pokvaren }   # drugi label: Service "api" ovaj pod ne vidi
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/fipu-praktikum/praktikum-demo-app:ne-postoji
+          envFrom:
+            - configMapRef: { name: shortener-config }
+            - secretRef: { name: shortener-db }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }

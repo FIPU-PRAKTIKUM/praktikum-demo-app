@@ -1,0 +1,11 @@
+Shortener je instaliran: release {{ .Release.Name }}, namespace {{ .Release.Namespace }}.
+
+  kubectl -n {{ .Release.Namespace }} get pods
+{{- if .Values.ingress.enabled }}
+  curl http://{{ default "localhost" .Values.ingress.host }}/health
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }}-api 8000:8000
+{{- end }}
+
+Secret "{{ .Values.existingSecret }}" mora postojati u namespaceu {{ .Release.Namespace }}:
+  make k8s-secret NS={{ .Release.Namespace }}

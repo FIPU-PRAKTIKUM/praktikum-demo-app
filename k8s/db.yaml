@@ -1,0 +1,62 @@
+# PostgreSQL. StatefulSet, a ne Deployment: baza ima podatke koji moraju
+# preživjeti restart poda, pa svaki pod dobije svoj disk (PersistentVolumeClaim).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  replicas: 1                     # jedna baza; više replika traži replikaciju, to nije tema kolegija
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: shortener-db, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: shortener-db, key: POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef: { name: shortener-config, key: POSTGRES_DB }
+            - name: PGDATA             # podmapa: postgres traži praznu mapu, a korijen diska ne mora biti prazan
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:               # isto što healthcheck u compose.yaml
+            exec:
+              command: ["sh", "-c", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+  volumeClaimTemplates:                 # za svaki pod jedan PVC: data-db-0
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db                        # API se spaja na "db:5432", kao u Composeu
+spec:
+  selector:
+    app: db
+  ports:
+    - port: 5432

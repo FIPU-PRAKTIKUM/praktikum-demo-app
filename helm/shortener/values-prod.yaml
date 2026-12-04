@@ -1,0 +1,15 @@
+# Produkcija (primjer): više replika, više resursa, veći disk.
+# Isti chart, isti image; razlika je samo u brojkama.
+api:
+  replicaCount: 3
+  image:
+    tag: bfa079d4ee815df90c0d91c42c4d1254aefc34b4
+  resources:
+    requests: { cpu: 200m, memory: 192Mi }
+    limits: { memory: 512Mi }
+
+db:
+  storage: 10Gi
+
+ingress:
+  host: shortener.example.com

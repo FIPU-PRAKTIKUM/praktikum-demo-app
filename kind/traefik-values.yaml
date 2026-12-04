@@ -1,0 +1,43 @@
+# Traefik kao ingress controller na kind clusteru (make ingress-up).
+# Traefik sluša na portovima 80 i 443 samog nodea (hostPort), a kind-config.yaml
+# te portove prosljeđuje na tvoje računalo. Zato radi http://localhost.
+
+ports:
+  web:
+    hostPort: 80
+  websecure:
+    hostPort: 443
+
+service:
+  spec:
+    type: ClusterIP        # LoadBalancer na kindu nema vanjsku adresu; promet ide preko hostPorta
+
+nodeSelector:
+  ingress-ready: "true"    # label iz kind-config.yaml
+
+tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+
+# hostPort može koristiti samo jedan pod na nodeu: novi pod pri nadogradnji
+# može krenuti tek kad stari stane.
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: 0
+
+ingressClass:
+  enabled: true
+  isDefaultClass: true
+
+# Traefik upisuje adresu u status Ingressa (kubectl get ingress → ADDRESS).
+# Sa ClusterIP servisom nema što upisati, a Argo CD tada Ingress (i cijelu
+# aplikaciju) vidi kao "Progressing". Zato javljamo localhost.
+providers:
+  kubernetesIngress:
+    publishedService:
+      enabled: false
+additionalArguments:
+  - --providers.kubernetesingress.ingressendpoint.hostname=localhost

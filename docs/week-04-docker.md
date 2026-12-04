@@ -1,6 +1,6 @@
 # 4. tjedan — Kontejneri I: Dockerfile
 
-Do sada je aplikacija radila samo na tvom računalu, u tvom `.venv`-u, s tvojom verzijom Pythona. Ovaj tjedan je pakiraš u **Docker image**: jednu datoteku koja sadrži aplikaciju, sve njezine ovisnosti i naredbu za pokretanje. Isti image vrti se na laptopu, u CI-ju (6. tjedan) i u Kubernetesu (10. tjedan).
+Do sada je aplikacija radila samo na tvom računalu, u tvom `.venv`-u, s tvojom verzijom Pythona. Ovaj tjedan je pakiraš u **Docker image**: jednu datoteku koja sadrži aplikaciju, sve njezine ovisnosti i naredbu za pokretanje. Isti image vrti se na laptopu, u CI-ju (6. tjedan) i u Kubernetesu (9. tjedan).
 
 Na kraju ovog tjedna trebao bi znati:
 
@@ -106,7 +106,7 @@ COPY --chown=app:app main.py .
 USER app
 ```
 
-Sve nakon `USER` i sam proces u kontejneru rade kao `app`. Fiksni UID (`10001`) trebat će u 10. tjednu, kad Kubernetes provjerava `runAsNonRoot`.
+Sve nakon `USER` i sam proces u kontejneru rade kao `app`. Fiksni UID (`10001`) trebat će u 9. tjednu, kad Kubernetes provjerava `runAsNonRoot`.
 
 ### 3.6 `HEALTHCHECK`
 

@@ -7,11 +7,15 @@ Lekcija s teorijom i zadatkom: [`docs/week-10-helm-argocd.md`](../docs/week-10-h
 ```bash
 make ingress-up                          # Traefik, aplikacija na http://localhost
 make argocd-up                           # Argo CD; na kraju ispiše admin lozinku
-make k8s-secret NS=shortener             # lozinka baze (ne ide u git)
-kubectl apply -f argocd/application.yaml
+make argocd-app                          # Secret (ne ide u git) + Application, čeka dok aplikacija ne odgovori
 kubectl -n argocd get applications       # Synced, Healthy
 curl localhost/health
-make argocd-ui                           # http://localhost:8080, korisnik admin
+```
+
+Sučelje, u drugom terminalu (ostaje otvoren):
+
+```bash
+make argocd-ui                           # http://localhost:8080, korisnik admin, lozinka: make argocd-password
 ```
 
 Argo CD radi **pull**: sam povlači promjene iz GitHuba i imagee iz GHCR-a. Ne treba mu nikakav ulazni pristup, pa radi i na laptopu iza bilo kojeg firewalla, a CI ne treba ključeve clustera.

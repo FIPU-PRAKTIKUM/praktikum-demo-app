@@ -8,9 +8,25 @@ Lekcija s teorijom i zadatkom: [`docs/week-09-kubernetes.md`](../docs/week-09-ku
 make cluster-up                 # iz korijena repozitorija
 make k8s-secret                 # Secret shortener-db iz .env (lozinka ne ide u git)
 kubectl apply -f k8s/           # samo datoteke u k8s/, ne i k8s/vjezbe/
-kubectl get pods -w             # svi Running 1/1
+kubectl rollout status deploy/api --timeout=180s
+kubectl get pods                # svi Running 1/1
+```
+
+U drugom terminalu (ostaje otvoren):
+
+```bash
 kubectl port-forward svc/api 8000:8000
+```
+
+U prvom:
+
+```bash
 curl localhost:8000/health
+```
+
+Čišćenje:
+
+```bash
 kubectl delete -f k8s/          # obriši sve (PVC s podacima baze ostaje: kubectl delete pvc data-db-0)
 ```
 

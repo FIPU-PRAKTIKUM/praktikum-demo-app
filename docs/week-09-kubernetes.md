@@ -95,6 +95,8 @@ Ne `:latest`. S `latest` se ne zna što je pokrenuto, a node koji već ima stari
 
 ## 4. Deploy
 
+> Naredbe možeš kopirati cijeli blok odjednom. Ako ti zsh na macOS-u javi `command not found: #`, jednom pokreni `setopt interactivecomments` (komentari iza `#`).
+
 ```bash
 make cluster-up                 # ako cluster još ne radi
 kubectl get nodes               # 1 node, Ready
@@ -102,14 +104,27 @@ kubectl get nodes               # 1 node, Ready
 cp .env.example .env            # ako ga još nemaš; promijeni lozinku
 make k8s-secret                 # Secret shortener-db iz .env
 kubectl apply -f k8s/           # sve datoteke iz mape (ne ulazi u podmape)
-kubectl get pods -w             # Ctrl+C kad su svi Running 1/1
+kubectl rollout status deploy/api --timeout=180s
+kubectl get pods                # svi Running 1/1
 ```
+
+Ako želiš gledati uživo, u drugom terminalu pokreni `kubectl get pods -w` (Ctrl+C za kraj).
 
 Prvih desetak sekundi API pod može pasti jednom ili dvaput (`RESTARTS 1`) jer baza još nije spremna. To je u redu: Kubernetes ga restarta dok baza ne proradi. Za to vrijeme pod nije Ready, pa ne dobiva promet.
 
 ```bash
 kubectl get deploy,statefulset,svc,configmap,secret,pvc
-kubectl port-forward svc/api 8000:8000     # u drugom terminalu
+```
+
+U drugom terminalu (ostaje otvoren):
+
+```bash
+kubectl port-forward svc/api 8000:8000
+```
+
+U prvom:
+
+```bash
 curl localhost:8000/health
 curl -X POST localhost:8000/shorten -H 'content-type: application/json' -d '{"url":"https://fipu.unipu.hr"}'
 ```
@@ -128,7 +143,7 @@ U izlazu se izmjenjuju dva imena podova. `api` je DNS ime Servicea: svaki pod u 
 ### Self-healing i skaliranje
 
 ```bash
-kubectl delete pod <ime-api-poda>          # pa odmah:
+kubectl delete pod -l app=api --wait=false # obriši oba API poda, pa odmah:
 kubectl get pods                           # novi pod se već diže
 kubectl scale deploy/api --replicas=4      # ručno; izmjena nije u YAML-u!
 kubectl apply -f k8s/                      # YAML kaže 2 → vraća se na 2
@@ -138,10 +153,10 @@ Zadnja naredba pokazuje isto što i u Ansibleu: **YAML je izvor istine**. Sljede
 
 ### Rolling update
 
-Promijeni tag imagea u `k8s/api.yaml` (npr. na stariji SHA iz GHCR-a) i:
+Nova verzija je drugi tag imagea. Ovdje za probu stariji SHA iz GHCR-a, bez izmjene datoteke (`sed` mijenja samo ono što ide u `apply`):
 
 ```bash
-kubectl apply -f k8s/api.yaml
+sed 's/bfa079d4ee815df90c0d91c42c4d1254aefc34b4/e6f6370ed5ae3485cd8a16c6fe283f6e4812185e/' k8s/api.yaml | kubectl apply -f -
 kubectl rollout status deploy/api          # novi podovi se dižu jedan po jedan, stari se gase
 kubectl rollout undo deploy/api            # vrati prethodnu verziju
 ```
@@ -195,14 +210,14 @@ Vrijednosti u Secretu su **base64**, a base64 **nije enkripcija**: svatko s prav
 kubectl get pods                         # 1. STATUS i READY
 kubectl describe pod <pod>               # 2. Events na dnu: što je Kubernetes pokušao i zašto nije uspio
 kubectl logs <pod>                       # 3. što je aplikacija ispisala
-kubectl logs <pod> --previous            #    …prije zadnjeg pada (za CrashLoopBackOff)
+kubectl logs <pod> --previous            #    …prije zadnjeg pada, ako se kontejner upravo ponovno pokrenuo
 kubectl get events --sort-by=.lastTimestamp
 ```
 
 | STATUS | Što znači | Gdje piše zašto |
 | --- | --- | --- |
 | `ErrImagePull` / `ImagePullBackOff` | image se ne može povući: krivi tag, privatni paket | `describe pod` → Events |
-| `CrashLoopBackOff` | kontejner se pokrene i padne, Kubernetes čeka sve dulje između pokušaja | `logs --previous` |
+| `CrashLoopBackOff` | kontejner se pokrene i padne, Kubernetes čeka sve dulje između pokušaja | `logs`, ili `logs --previous` ako je prazan |
 | `Running`, READY `0/1` | proces radi, ali readiness probe pada; nema prometa | `describe pod` → `Readiness probe failed` |
 | `Pending` | scheduler ne nalazi node: premalo CPU-a ili memorije, PVC ne postoji | `describe pod` → `FailedScheduling` |
 | `OOMKilled` | proces je prešao `limits.memory` | `describe pod` → `Last State: Terminated, Reason: OOMKilled` |

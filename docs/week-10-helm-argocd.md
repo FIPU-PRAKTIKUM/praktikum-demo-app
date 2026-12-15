@@ -14,6 +14,8 @@ Na kraju ovog tjedna trebao bi znati:
 
 ## 1. Helm
 
+> Naredbe možeš kopirati cijeli blok odjednom. Ako ti zsh na macOS-u javi `command not found: #`, jednom pokreni `setopt interactivecomments` (komentari iza `#`).
+
 U `k8s/` su isti podaci ponovljeni na više mjesta (ime `api`, tag imagea), a za produkciju s 3 replike i većim diskom trebala bi druga kopija svih datoteka. Helm odvaja **strukturu** (template) od **brojki** (values).
 
 | Pojam | Što je |
@@ -42,13 +44,16 @@ Isti chart, dvije datoteke s vrijednostima, dvije različite instalacije. Objaš
 
 ```bash
 make k8s-secret NS=helmtest              # Secret za bazu u namespaceu helmtest
-helm install shortener helm/shortener -n helmtest -f helm/shortener/values-dev.yaml
+helm install shortener helm/shortener -n helmtest -f helm/shortener/values-dev.yaml --set ingress.enabled=false
 helm list -n helmtest
-helm upgrade shortener helm/shortener -n helmtest -f helm/shortener/values-dev.yaml --set api.replicaCount=3
+helm upgrade shortener helm/shortener -n helmtest -f helm/shortener/values-dev.yaml --set ingress.enabled=false --set api.replicaCount=3
 helm history shortener -n helmtest       # revizija 1, revizija 2
 helm rollback shortener 1 -n helmtest    # natrag na 2 replike
 helm uninstall shortener -n helmtest
+kubectl delete namespace helmtest
 ```
+
+`ingress.enabled=false` zato da se ova proba ne sudari s aplikacijom koju kasnije deploya Argo CD: oba Ingressa bez `host` vrijedila bi za `http://localhost`.
 
 `--set` je zgodan za probu, ali ostaje samo na clusteru. Ono što treba vrijediti piše se u values datoteku i commita.
 
@@ -114,8 +119,15 @@ Dosad je deploy bio **push**: netko (ti ili CI) s pristupom clusteru pokrene `ku
 
 ```bash
 make argocd-up                           # Argo CD u namespaceu argocd; na kraju ispiše admin lozinku
-make argocd-ui                           # http://localhost:8080, korisnik admin (Ctrl+C za kraj)
 ```
+
+Sučelje, u drugom terminalu (ostaje otvoren):
+
+```bash
+make argocd-ui                           # http://localhost:8080, korisnik admin, lozinka: make argocd-password
+```
+
+Sučelje je prazno dok ne primijeniš `Application` (sljedeće poglavlje).
 
 Argo CD je skup podova u clusteru. Najvažniji je **application controller**, koji svake minute usporedi git s clusterom. Postavke za laptop su u [`argocd/argocd-values.yaml`](../argocd/argocd-values.yaml).
 
@@ -159,9 +171,12 @@ spec:
 ```bash
 make k8s-secret NS=shortener             # lozinka baze; Argo CD je ne može dobiti iz gita
 kubectl apply -f argocd/application.yaml
+kubectl -n argocd wait application/shortener --for=jsonpath='{.status.health.status}'=Healthy --timeout=300s
 kubectl -n argocd get applications       # SYNC STATUS: Synced, HEALTH STATUS: Healthy
 curl localhost/health
 ```
+
+Sve to odjednom radi i `make argocd-app`.
 
 U UI-ju klikni aplikaciju: vidi se stablo svih objekata (Deployment → ReplicaSet → Pod) i njihovo stanje.
 
@@ -182,7 +197,8 @@ Nitko nije pokrenuo `kubectl`. U gitu piše tko je, kada i zašto promijenio bro
 
 ```bash
 kubectl -n shortener scale deploy/shortener-api --replicas=1
-kubectl -n shortener get pods -w         # za par sekundi opet 3
+sleep 15
+kubectl -n shortener get deploy shortener-api    # opet onoliko koliko piše u gitu
 ```
 
 Argo CD je vidio razliku (OutOfSync) i, zbog `selfHeal: true`, vratio stanje iz gita. Isto kao Ansible u 8. tjednu, samo bez da itko išta pokrene.
@@ -222,8 +238,7 @@ Token ide samo u cluster, **nikad u git**. U `argocd/application.yaml` promijeni
 make cluster-up
 make ingress-up
 make argocd-up
-make k8s-secret NS=shortener
-kubectl apply -f argocd/application.yaml
+make argocd-app                          # Secret + Application, čeka dok aplikacija ne odgovori
 curl localhost/health
 ```
 

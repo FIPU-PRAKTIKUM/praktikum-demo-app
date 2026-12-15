@@ -8,11 +8,11 @@ Lekcija s teorijom i zadatkom: [`docs/week-10-helm-argocd.md`](../docs/week-10-h
 helm lint helm/shortener
 helm template shortener helm/shortener -f helm/shortener/values-dev.yaml   # gotov YAML, bez clustera
 
-make ingress-up                                  # jednom: Traefik na http://localhost
 make k8s-secret NS=helmtest
-helm install shortener helm/shortener -n helmtest -f helm/shortener/values-dev.yaml --wait
-curl localhost/health
+helm install shortener helm/shortener -n helmtest -f helm/shortener/values-dev.yaml --set ingress.enabled=false --wait
+kubectl -n helmtest get pods
 helm uninstall shortener -n helmtest
+kubectl delete namespace helmtest
 ```
 
 Na kolegiju chart u pravilu instalira **Argo CD** iz gita ([`argocd/`](../argocd/README.md)), a `helm install` je za probu.

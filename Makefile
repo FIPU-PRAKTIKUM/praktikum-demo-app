@@ -1,9 +1,9 @@
-.PHONY: help check install test lint run cluster-up cluster-down k8s-secret ingress-up argocd-up argocd-ui server-up server-down
+.PHONY: help check install test lint run cluster-up cluster-down k8s-secret ingress-up argocd-up argocd-app argocd-ui argocd-password server-up server-down
 
 CLUSTER := praktikum
 
 help:            ## Popis naredbi
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
 check:           ## Provjeri jesu li svi alati instalirani
 	@bash scripts/check-env.sh
@@ -30,6 +30,10 @@ cluster-down:    ## Obriši lokalni kind cluster
 
 # --- Kubernetes (9. i 10. tjedan) --------------------------------------------
 NS ?= default
+# Zaključane verzije chartova: isti rezultat danas i na satu. Nadogradnja = promjena ovdje.
+TRAEFIK_CHART := 43.0.1
+ARGOCD_CHART  := 10.20.4
+APP_URL       ?= http://localhost
 
 k8s-secret:      ## Secret shortener-db iz .env (lozinka ne ide u git); NS=shortener za Argo CD
 	@test -f .env || (echo "Nema .env. Prvo: cp .env.example .env" && exit 1)
@@ -42,17 +46,30 @@ k8s-secret:      ## Secret shortener-db iz .env (lozinka ne ide u git); NS=short
 ingress-up:      ## Ingress controller (Traefik) na portovima 80/443 tvog računala
 	helm repo add traefik https://traefik.github.io/charts >/dev/null 2>&1 || true
 	helm repo update traefik >/dev/null
-	helm upgrade --install traefik traefik/traefik -n traefik --create-namespace \
+	helm upgrade --install traefik traefik/traefik --version $(TRAEFIK_CHART) -n traefik --create-namespace \
 	  -f kind/traefik-values.yaml --wait
 
 argocd-up:       ## Argo CD u namespaceu argocd; UI: make argocd-ui
 	helm repo add argo https://argoproj.github.io/argo-helm >/dev/null 2>&1 || true
 	helm repo update argo >/dev/null
-	helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace \
+	helm upgrade --install argocd argo/argo-cd --version $(ARGOCD_CHART) -n argocd --create-namespace \
 	  -f argocd/argocd-values.yaml --wait
 	@echo "admin lozinka: $$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)"
 
+argocd-app:      ## Aplikacija kroz Argo CD: Secret, Application i čekanje dok ne odgovara
+	@$(MAKE) --no-print-directory k8s-secret NS=shortener
+	kubectl apply -f argocd/application.yaml
+	kubectl -n argocd wait application/shortener --for=jsonpath='{.status.sync.status}'=Synced --timeout=180s
+	kubectl -n argocd wait application/shortener --for=jsonpath='{.status.health.status}'=Healthy --timeout=300s
+	@echo "čekam odgovor na $(APP_URL)/health"; for i in $$(seq 1 150); do \
+	  curl -fsS -m 3 $(APP_URL)/health >/dev/null 2>&1 && echo "radi: $(APP_URL)/health · sučelje: make argocd-ui" && exit 0; sleep 2; \
+	done; echo "aplikacija ne odgovara: kubectl -n shortener get pods (i je li pokrenut make ingress-up?)"; exit 1
+
+argocd-password: ## Ispiši početnu admin lozinku za Argo CD
+	@kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
+
 argocd-ui:       ## Otvori Argo CD UI na http://localhost:8080 (Ctrl+C za kraj)
+	@echo "http://localhost:8080/applications/argocd/shortener · korisnik admin · lozinka: make argocd-password"
 	kubectl -n argocd port-forward svc/argocd-server 8080:80
 
 # --- Ansible (8. tjedan) ------------------------------------------------------

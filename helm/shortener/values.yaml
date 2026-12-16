@@ -3,7 +3,7 @@
 # Sve što piše {{ .Values.nešto }} u templates/ dolazi odavde.
 
 api:
-  replicaCount: 2
+  replicaCount: 4
   image:
     repository: ghcr.io/fipu-praktikum/praktikum-demo-app
     tag: bfa079d4ee815df90c0d91c42c4d1254aefc34b4   # puni SHA commita, nikad latest
